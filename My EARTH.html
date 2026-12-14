@@ -1,0 +1,30 @@
+﻿<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#06143c" />
+    <title>神戸港の花火が見える部屋</title>
+    <link rel="stylesheet" href="./src/room.css" />
+    <script type="importmap">
+      {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/examples/jsm/controls/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js"}}
+    </script>
+  </head>
+  <body>
+    <canvas id="room-canvas" aria-label="神戸港の夜景と花火、ポートタワーを望む高層階の部屋"></canvas>
+    <canvas id="entrance-canvas" aria-label="大理石とシャンデリアを使った高級ホテルのエントランス"></canvas>
+    <header class="room-header">
+      <a class="back-link" href="./customize.html" aria-label="町へ戻る">← TOWN</a>
+      <div class="room-title">
+        <button class="entrance-button" id="entrance-toggle" type="button">ENTRANCE</button>
+        <span>50F / KOBE HARBOR</span><p>FIREWORKS OVER THE PORT</p>
+      </div>
+    </header>
+    <div class="room-tone" role="group" aria-label="部屋の時間">
+      <button class="room-tone-button" data-room-tone="day" type="button">DAY</button>
+      <button class="room-tone-button active" data-room-tone="night" type="button">NIGHT</button>
+    </div>
+    <div class="room-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div>
+    <script type="module" src="./src/room.js"></script>
+  </body>
+</html>
