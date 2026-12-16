@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f4f5" />
+    <title>ROSE EARTH - My Planet</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three/examples/jsm/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="earth-canvas" aria-label="カスタマイズできる3Dの地球"></canvas>
+
+      <header class="topbar">
+        <a class="brand" href="./index.html" aria-label="My Earth ホーム">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span>
+          </span>
+          <span>My EARTH</span>
+        </a>
+      </header>
+
+      <main class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">MY PLANET / 001</p>
+        </div>
+
+        <div class="hint">
+          <span class="mouse" aria-hidden="true"><i></i></span>
+          <span>DRAG TO EXPLORE</span>
+        </div>
+      </main>
+      <aside id="customizer" class="customizer" aria-label="地球のカスタマイズ">
+        <div class="panel-heading">
+          <div>
+            <p>PLANET STUDIO</p>
+            <h2>Customize</h2>
+          </div>
+          <button id="panel-close" class="close-button" type="button" aria-label="閉じる">×</button>
+        </div>
+
+        <div class="panel-scroll">
+          <section>
+            <h3>World palette</h3>
+            <div class="palette-grid" role="group" aria-label="Color presets">
+              <button class="palette active" data-preset="rose" type="button" aria-label="Rose preset">
+                <i style="--swatch:#f7f4f5"></i><i style="--swatch:#edb7c5"></i><i style="--swatch:#aab9bb"></i>
+              </button>
+              <button class="palette" data-preset="pearl" type="button" aria-label="Pearl preset">
+                <i style="--swatch:#ffffff"></i><i style="--swatch:#d9e4e6"></i><i style="--swatch:#9aa8ac"></i>
+              </button>
+              <button class="palette" data-preset="blush" type="button" aria-label="Blush preset">
+                <i style="--swatch:#fff8f8"></i><i style="--swatch:#f2cbd4"></i><i style="--swatch:#e7aab8"></i>
+              </button>
+              <button class="palette" data-preset="dusk" type="button" aria-label="Dusk preset">
+                <i style="--swatch:#f5f1f4"></i><i style="--swatch:#c7aab7"></i><i style="--swatch:#71808a"></i>
+              </button>
+            </div>
+          </section>
+
+          <section class="controls">
+            <label>
+              <span><b>Land</b><output id="land-value">#F7F4F5</output></span>
+              <input id="land-color" type="color" value="#f7f4f5" />
+            </label>
+            <label>
+              <span><b>Ocean</b><output id="ocean-value">#AAB9BB</output></span>
+              <input id="ocean-color" type="color" value="#aab9bb" />
+            </label>
+            <label>
+              <span><b>Accent</b><output id="accent-value">#EDB7C5</output></span>
+              <input id="accent-color" type="color" value="#edb7c5" />
+            </label>
+          </section>
+
+          <section class="sliders">
+            <label>
+              <span><b>Rotation</b><output id="rotation-value">0.20×</output></span>
+              <input id="rotation-speed" type="range" min="0" max="1" step="0.01" value="0.2" />
+            </label>
+            <label>
+              <span><b>Clouds</b><output id="cloud-value">65%</output></span>
+              <input id="cloud-density" type="range" min="0" max="100" step="1" value="65" />
+            </label>
+            <label>
+              <span><b>Atmosphere</b><output id="atmosphere-value">60%</output></span>
+              <input id="atmosphere-density" type="range" min="0" max="100" step="1" value="60" />
+            </label>
+            <label>
+              <span><b>Light</b><output id="light-value">72%</output></span>
+              <input id="light-strength" type="range" min="20" max="100" step="1" value="72" />
+            </label>
+          </section>
+
+          <section>
+            <h3>Motion</h3>
+            <div class="toggle-row">
+              <span>Auto rotation</span>
+              <label class="switch">
+                <input id="auto-rotate" type="checkbox" checked />
+                <span></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>Star field</span>
+              <label class="switch">
+                <input id="stars-toggle" type="checkbox" checked />
+                <span></span>
+              </label>
+            </div>
+          </section>
+
+          <button id="reset-button" class="reset-button" type="button">RESET PLANET</button>
+        </div>
+      </aside>
+
+      <div class="status"><span></span> LIVE WORLD</div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
