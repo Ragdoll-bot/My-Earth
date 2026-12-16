@@ -1,3 +1,4 @@
+import {createMarket} from "./market.js";
 import * as T from "three";
 import {townGreen} from "./town-palette.js";
 const canvas=document.querySelector("canvas"), renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -12,6 +13,17 @@ scene.add(ambient);
 const night={value:false};
 const sun=new T.DirectionalLight(0xfff0cf,1.73);
 sun.position.set(40,52,-25);scene.add(sun);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;
+renderer.shadowMap.autoUpdate=false;
+renderer.shadowMap.needsUpdate=true;
+sun.castShadow=true;
+sun.target.position.set(-4,24,5);scene.add(sun.target);
+Object.assign(sun.shadow.camera,{left:-36,right:36,top:29,bottom:-29,near:1,far:105});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.normalBias=.035;
+sun.shadow.bias=-.00015;
 const mat=color=>new T.MeshStandardMaterial({color,roughness:.76});
 const cream=mat("#fff5d9"),oak=mat("#b7804d"),steel=mat("#254748"),green=mat(townGreen),grass=mat("#87a864");
 const glass=new T.MeshPhysicalMaterial({color:0xb7e7f6,transparent:true,opacity:.19,roughness:.19,side:T.DoubleSide,depthWrite:false});
@@ -127,31 +139,6 @@ for(let i=0;i<380;i++){
   const r=.8+rand()*2.2;
   ball(i%3?green:grass,x,y+r*.45,z,r,r*1.52,r);
 }
-// Timber viewing platform and a shallow reflecting pool facing the lake.
-const planks=["#ad784c","#bb865b","#bd8d61","#a9734b"].map(mat);
-box(steel,0,23.85,0,21,.48,15.6);
-for(let i=0;i<94;i++)box(planks[i%4],0,24.1,7.6-i*.146,20.94,.12,.141);
-box(cream,0,24.08,-7.05,21,.18,2.1);
-mesh(new T.PlaneGeometry(20.8,1.96),water,0,24.18,-7.05).rotation.x=-pi/2;
-for(let i=-5;i<=5;i++)box(steel,i*2,24.65,-8.08,.04,1.03,.04);
-box(glass,0,24.66,-8.08,20,1,.025);
-box(steel,0,25.17,-8.08,20,.037,.05);
-for(const s of [-1,1]){
-  const x=6.25*s;
-  shape(rod,oak,x,25.7,-1.52,.05,3.08,.05);
-  mesh(new T.ConeGeometry(2.4,.82,12),cream,x,27.55,-1.52);
-  shape(rod,cream,x,24.91,-1.52,.93,.105,.93);
-  for(const dz of [-1,1]){
-    box(steel,x,24.4,-1.52+dz*1.43,2.38,.46,.74);
-    box(cream,x,24.69,-1.52+dz*1.43,2.42,.19,.76);
-    box(cream,x,25,-1.52+dz*1.78,2.42,.68,.17);
-  }
-}
-for(const x of [-8,-5,5,8]){
-  for(const side of [-1,1])beam(steel,V(x+side*.47,24.18,-5.6),V(x+side*.47,24.18,-3.65),.075);
-  box(cream,x,24.49,-5.04,1.23,.21,1.6);
-  box(cream,x,24.81,-3.83,1.23,.21,1.24,-.53);
-}
 // Curved lavender beds and the path into the conservatory.
 const flowerColors=["#784aaf","#a889dc","#f8e4cd","#eed56f","#bc75ac","#7150a1"].map(mat);
 const bud=new T.IcosahedronGeometry(1,0);
@@ -221,13 +208,12 @@ for(let i=0;i<90;i++){
   for(const side of [-1,1])groundShade(pathX(z)+side*1.16,z,.76,.78);
   for(const side of [-1,1])ball(stones[i%3],pathX(z)+side*1.1,24.02,z,.12,.08+rand()*.06,.16);
 }
-box(cream,-12.8,24.012,5,6.1,.08,2.1);
 for(const s of [-1,1])for(let row=0;row<5;row++){
   const tint=herbs[row];
   for(let i=0;i<125;i++){
     const z=-8+i*.151;
     const x=pathX(z)+s*(1.7+row*1.06);
-    if(x>-10.64 || (s===1&&z>3.9&&z<6.1))continue;
+    if(x>-10.64)continue;
     if(Math.hypot(x+14,z-1)<1.55)continue;
     ball(green,x,24.02,z,.54,.21,.36);
     const h=.64+rand()*.29+.09*Math.sin(z*2+row);
@@ -236,15 +222,6 @@ for(const s of [-1,1])for(let row=0;row<5;row++){
       shape(spray,tint,x+(rand()-.5)*.64,23.92+h/2,z,.76,h,1,0,angle+j*pi/2);
   }
 }
-for(const s of [-1,1]){
-  box(cream,s*2.6,24.34,4.5,1,.48,4.4);
-  for(let i=0;i<75;i++){
-    const x=s*2.6+rand()*.8-.4,z=2.4+rand()*4.2;
-    ball(green,x,24.64,z,.27,.37,.24);
-    shape(bud,flowerColors[i%4],x,24.99+rand()*.21,z,.09,.19,.09);
-  }
-}
-
 const houseX=-19.45;
 box(cream,houseX,24,15.8,9,.18,8);
 for(const s of [-1,1]){
@@ -264,10 +241,20 @@ for(const s of [-1,1]){
   for(let i=0;i<7;i++){
     const z=12.7+i;
     box(oak,houseX+s*3,24.46,z,1.41,.73,.93);
-    for(let k=0;k<10;k++){
-      const px=houseX+s*3+rand()-.5;
-      ball(green,px,24.97,z+rand()*.4,.31,.48,.29);
-      ball(flowerColors[i%6],px,25.38+rand()*.14,z,.14,.19,.14);
+    box(steel,houseX+s*3,24.84,z,1.33,.04,.89);
+    for(let k=0;k<7;k++){
+      const px=houseX+s*3+rand()-.5,pz=z+rand()*.64-.32;
+      const h=.48+rand()*.44;
+      for(const a of [0,pi/2])shape(spray,herbs[i%5],px,24.84+h/2,pz,.58,h,1,0,a);
+    }
+    if(i%2===0){
+      const px=houseX+s*2.25;
+      for(const dx of [-.19,.19])beam(steel,V(px+dx,26.44,z),V(px,28.35,z),.012);
+      shape(rod,oak,px,26.38,z,.23,.19,.23);
+      for(let j=0;j<12;j++){
+        const a=tau*j/12;
+        ball(green,px+.23*Math.sin(a),26.4,z+.23*Math.cos(a),.08,.14+rand()*.32,.07);
+      }
     }
   }
 }
@@ -286,16 +273,59 @@ for(let i=0;i<40;i++){
     if(i<12)box(cream,17+s*2.04,y,14,.28,.246,1.55);
   }
 }
-mesh(new T.TorusGeometry(2.03,.16,8,48,pi),cream,17,27,14.76);
+const brass=mat("#b88c47");
+for(let i=0;i<23;i++){
+  const a=pi*i/23;
+  const block=new T.RingGeometry(1.89,i===11?2.46:2.22,6,1,a+.003,pi/23-.006);
+  mesh(block,i%3?cream:stones[2],17,27,14.81);
+}
+mesh(new T.TorusGeometry(1.9,.04,8,64,pi),stones[1],17,27,14.8);
+for(let i=-8;i<=8;i++)box(cream,17+i*.46,33.77,14.78,.16,.36,.36);
+box(cream,17,33.59,14.74,8.12,.09,.24);
 box(wood,17,34,14,8.45,.24,1.95);
 box(cream,17,32,14.76,2.36,4,.16);
 box(wood,17,31,14.88,1.94,1.73,.1);
-mesh(new T.TorusGeometry(.81,.047,8,48),steel,17,33,14.9);
-for(let i=0;i<12;i++){
-  const a=i*pi/6;
-  box(steel,17+.7*Math.sin(a),33+.7*Math.cos(a),14.92,.045,.19,.05,0,0,-a);
+for(const s of [-1,1]){
+  for(let j=0;j<6;j++)box(j%2?wood:steel,17+s*(.09+j*.16),31,14.94,.152,1.71,.021);
+  for(const y of [30.42,31,31.58]){
+    box(brass,17+s*.49,y,14.97,.84,.04,.035);
+    for(const k of [.14,.48,.82])ball(wood,17+s*k,y,15,.016,.016,.016);
+  }
+  shape(rod,wood,17+s*2.94,24.35,15.46,.38,.7,.38);
+  shape(rod,brass,17+s*2.94,24.65,15.46,.4,.06,.4);
+  shape(rod,oak,17+s*2.94,25,15.46,.06,.8,.06);
+  for(let j=0;j<45;j++){
+    const a=j*2.4,r=.45*Math.sin(j*pi/45);
+    shape(bud,j%3?pine:green,17+s*2.94+r*Math.cos(a),25.65+.45*Math.cos(j*pi/45),15.46+r*Math.sin(a),.23,.24,.22);
+  }
 }
-for(const a of [-1.1,.84])box(wood,17-.28*Math.sin(a),33+.28*Math.cos(a),14.96,.06,.63,.05,0,0,a);
+const dial=document.createElement("canvas");
+dial.width=dial.height=768;
+const pen=dial.getContext("2d");
+pen.translate(384,384);
+pen.fillStyle="#f4e6c7";pen.fillRect(-384,-384,768,768);
+pen.fillStyle="#232829";pen.font="bold 74px Georgia";pen.textAlign="center";pen.textBaseline="middle";
+for(let j=0;j<60;j++){
+  pen.fillRect(-3,-371,6,j%5?14:24);
+  if(j%5===0)pen.fillText(["XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"][j/5],0,-296);
+  pen.rotate(tau/60);
+}
+const face=new T.CanvasTexture(dial);face.colorSpace=T.SRGBColorSpace;
+mesh(new T.CircleGeometry(.83,80),new T.MeshStandardMaterial({map:face}),17,33,15.02);
+for(const r of [.52,.83,.89])mesh(new T.TorusGeometry(r,r===.83?.04:.014,8,80),r===.89?brass:steel,17,33,15.04);
+const hands=[.46,.69].map((length,i)=>{
+  const g=new T.BoxGeometry(i?.031:.057,length,.026);
+  g.translate(0,length/2-.06,0);
+  return mesh(g,i?wood:steel,17,33,15.08+i*.04);
+});
+ball(brass,17,33,15.16,.073,.073,.04);
+function setClock(){
+  const now=new Date();
+  hands[0].rotation.z=-tau*(now.getHours()+now.getMinutes()/60)/12;
+  hands[1].rotation.z=-tau*now.getMinutes()/60;
+}
+setClock();
+setInterval(setClock,10000);
 function bow(x,y,z){
   for(const s of [-1,1])ball(red,x+s*.22,y,z,.27,.15,.1,0,0,s*.24);
   ball(red,x,y,z,.13,.14,.13);
@@ -306,8 +336,23 @@ for(let i=0;i<72;i++){
   if(i%2)ball(bulb,x,y,15.05,.037,.037,.037);
 }
 bow(17,28.45,15.12);
+for(const side of [-1,1]){
+  box(red,17+side*.32,27.88,15.13,.25,1.06,.065,0,0,side*.21);
+  for(let i=0;i<3;i++){
+    const end=V(17+side*(1.7+i*.58),26.1,15.24);
+    const top=V(17,29.94,15.24);
+    beam(oak,top,end,.009);
+    for(let j=0;j<24;j++){
+      const p=top.clone().lerp(end,j/24);
+      ball(bulb,p.x,p.y,p.z,.024,.024,.024);
+    }
+  }
+}
+for(let j=0;j<5;j++){
+  const starPoint=k=>V(17+.4*Math.sin(k*tau/5),30+.4*Math.cos(k*tau/5),15.25);
+  beam(bulb,starPoint(j),starPoint(j+2),.023);
+}
 const walls=[mat("#fff0d6"),mat("#fff0d6")];
-const canopy=new T.ConeGeometry(1,.78,4);
 for(let i=0;i<3;i++){
   const x=13+4*i,m=walls[i%2];
   box(m,x,27,-1,4,6,4);
@@ -319,18 +364,20 @@ for(let i=0;i<3;i++){
     box(wood,x+s*.91,28.5,1.09,1.24,2.14,.16);
     box(cream,x+s*.91,28.5,1.19,1.06,1.96,.06);
     box(pane,x+s*.91,28.5,1.24,.89,1.79,.05);
+    for(const dx of [-.23,.23])box(cream,x+s*.91+dx,28.5,1.29,.025,1.8,.04);
+    for(const y of [28.12,28.9])box(cream,x+s*.91,y,1.29,.9,.035,.04);
+    box(wood,x+s*.91,27.47,1.42,1.28,.17,.39);
+    for(let k=-5;k<=5;k++)ball(pine,x+s*.91+k*.105,27.61,1.48,.11,.12,.12);
+    beam(wood,V(x+s*1.87,30,1.16),V(x+s*.06,32.43,1.16),.071);
     box(wood,x+s*1.55,25.25,2.6,.09,2.5,.09);
   }
   box(wood,x,29.7,1.08,.12,5.65,.12);
   for(const y of [27,30,31])box(wood,x,y,1.08,y===31?2.6:4,.14,.14);
   box(wood,x,25.4,1.03,3.6,2.8,.13);
-  box(oak,x,24.52,2.45,3.32,1.04,.64);
-  shape(canopy,i%2?cream:red,x,26.84,2.47,2.65,1,2.1,0,pi/4);
-  bow(x,27.37,2.47);
-  for(let k=-12;k<=12;k++)ball(bulb,x+k*.15,26.43,3.97,.05,.05,.05);
 }
+createMarket({box,ball,beam,shape,mesh,rod,bud,mat,cream,red,pine,wood,oak,bulb,brass,V,rand});
 const parasol=new T.ConeGeometry(1.56,.59,10);
-for(const x of [13.6,20.4])for(const z of [6,9.6]){
+for(const x of [12,22])for(const z of [9.3,12.6]){
   shape(rod,steel,x,25.2,z,.04,2.4,.04);
   shape(rod,oak,x,24.81,z,.8,.09,.8);
   for(const s of [-1,1])box(wood,x+s,24.26,z,.42,.52,1);
@@ -402,7 +449,7 @@ for(const z of [-3,5]){
 const petal=mat("#fff8e3"),pollen=mat("#dfa02c");
 for(let i=0;i<180;i++){
   const z=rand()*17-7,s=i%2?1:-1;
-  if(s>0&&z>3.8&&z<6.2)continue;
+  
   const x=pathX(z)+s*(1.22+rand()*.22),y=24.48+rand()*.4;
   beam(foliage[0],V(x+s*.14,24,z),V(x,y,z),.007);
   for(let k=0;k<8;k++){
@@ -424,16 +471,28 @@ for(const [cx,z,width] of [[-11,-69,48],[14,-43,30]]){
 }
 for(const {g,m,poses} of batches.values()){
   const batch=new T.InstancedMesh(g,m,poses.length);
+  batch.castShadow=batch.receiveShadow=m.isMeshStandardMaterial&&!m.transparent;
   poses.forEach((p,i)=>batch.setMatrixAt(i,p));scene.add(batch);
 }
 const views=[
-  {x:0,z:-2.6,y:29.2,tilt:-.39},
+  {x:0,z:1.45,y:26.45,tilt:-.29},
   {x:pathX(6),z:6,y:25.64,tilt:-.24},
   {x:houseX,z:17.7,y:25.71,tilt:.02},
-  {x:17,z:20,y:25.65,tilt:.43},
-  {x:17,z:12,y:26.4,tilt:.17}
+  {x:17,z:22,y:25.65,tilt:.41},
+  {x:17,z:11.55,y:25.84,tilt:.075}
 ];
 const evening=new T.Group();scene.add(evening);
+for(const x of [13,17,21]){
+  const lamp=new T.PointLight(0xffd49a,9,5);
+  lamp.position.set(x,26.08,3.87);evening.add(lamp);
+}
+const squareFloor=mesh(new T.PlaneGeometry(14,24),pathMat.clone(),17,24.008,9);
+squareFloor.rotation.x=-pi/2;
+squareFloor.material.map=flags.clone();
+squareFloor.material.map.wrapS=T.RepeatWrapping;
+squareFloor.material.map.repeat.set(6,10);
+squareFloor.material.bumpMap=squareFloor.material.map;
+squareFloor.receiveShadow=true;
 function lights(points,color,size){
   const g=new T.BufferGeometry().setFromPoints(points);
   evening.add(new T.Points(g,new T.PointsMaterial({color,size,fog:false})));
@@ -443,21 +502,29 @@ lights(windows,0xffe2ae,.185);
 for(const color of [0xffba68,0xffe6ac,0xc2eaff]){
   lights(Array.from({length:260},()=>V(rand()*88-44,.65+rand()**2*2.8,-107-rand())),color,.46);
 }
-for(const x of [-6.25,6.25]){
-  const lamp=new T.PointLight(0xffbf78,15,10);
-  lamp.position.set(x,26.7,-1.52);evening.add(lamp);
-}
 const buttons=[...document.querySelectorAll("nav button")];
-const [nightButton]=buttons.splice(1,1);
+const shops=document.querySelector("#shops");
+let shop=0;
+function visitShop(index){
+  shop=index;
+  walk=yaw=pitch=0;
+  [...shops.children].forEach((b,k)=>b.setAttribute("aria-pressed",String(k===index)));
+  locate();
+}
+[...shops.children].forEach((b,i)=>b.onclick=()=>visitShop(i));
 let selected=0,walk=0,yaw=0,pitch=0,drag=null;
 const clamp=T.MathUtils.clamp;
 function locate(){
   const view=views[selected];
-  camera.position.set(selected===1?pathX(view.z-walk):view.x,selected===0?view.y-.27*walk:view.y,view.z-walk);
+  camera.position.set(selected===1?pathX(view.z-walk):view.x,selected===0?view.y-.1*walk+(night.value?2.6:0):view.y,view.z-walk);
   camera.rotation.order="YXZ";
-  const tilt=selected===3?T.MathUtils.lerp(view.tilt,.12,T.MathUtils.smoothstep(walk,1,5)):view.tilt;
+  const tilt=selected===3?T.MathUtils.lerp(view.tilt,.12,T.MathUtils.smoothstep(walk,2,7)):view.tilt;
   const turn=selected===1?Math.atan(.589*Math.cos((view.z-walk)*.38)):0;
   camera.rotation.set(clamp(tilt+pitch,-1.36,1.36),yaw+turn,0);
+  if(selected===4&&shop){
+    camera.position.set(9+4*shop,25.58,6.32-walk);
+    camera.rotation.x=clamp(pitch-.04,-1.36,1.36);
+  }
 }
 function select(i,dark=false){
   night.value=evening.visible=dark;
@@ -468,14 +535,14 @@ function select(i,dark=false){
   scene.fog.color.set(dark?0x182043:0xd3e7f0);
   ridges.forEach(({m,color},k)=>m.color.set(dark?[0x081126,0x101932,0x19203c,0x242943][k]:color));
   sails.forEach(b=>b.visible=!dark);
+  buttons.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
   selected=i;walk=yaw=pitch=0;
-  if(dark&&i===0)pitch=.19;
-  nightButton.setAttribute("aria-pressed",String(dark&&i===0));
-  buttons.forEach((b,k)=>b.setAttribute("aria-pressed",String((!dark||i!==0)&&k===i)));
+  shops.hidden=i!==4;
+  if(i===4)visitShop(0);
+  if(dark&&i===0){pitch=-.04;walk=5.7}
   locate();
 }
-nightButton.onclick=()=>select(0,true);
-buttons.forEach((b,i)=>b.onclick=()=>select(i,i===4));
+buttons.forEach((b,i)=>b.onclick=()=>select(i,i===0||i===4));
 canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,yaw,pitch};
@@ -488,7 +555,9 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
 function stroll(delta){
-  walk=clamp(walk+delta,[-9.3,-4.9,-1.6,0,0][selected],[4.7,13,5.5,15,7][selected]);locate();
+  if(selected===4&&shop)walk=clamp(walk+delta,-.18,1.86);
+  else walk=clamp(walk+delta,[-5.8,-4.9,-1.6,0,0][selected],[7.2,13,5.5,17,7.1][selected]);
+  locate();
 }
 canvas.onwheel=e=>{e.preventDefault();stroll(e.deltaY*.005)};
 window.onkeydown=e=>{
@@ -502,7 +571,7 @@ function resize(){
   camera.updateProjectionMatrix();
 }
 window.onresize=resize;resize();
-select(({"#garden":1,"#glasshouse":2,"#gate":3,"#market":4})[location.hash]??0,["#night","#market"].includes(location.hash));
+select(({"#night":0,"#garden":1,"#glasshouse":2,"#gate":3,"#market":4})[location.hash]??1,["#night","#market"].includes(location.hash));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 renderer.setAnimationLoop(ms=>{
   const t=reduced?0:ms*.001;

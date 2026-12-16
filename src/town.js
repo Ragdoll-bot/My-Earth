@@ -492,7 +492,7 @@ function showLift(delta){
   renderer.render(scene,liftCamera);
   summitTap.hidden=true;
   liftView.hidden=u>=.82;
-  if(u>=1)liftArrival.textContent="山頂に到着 · 展望テラスへ →";
+  if(u>=1)liftArrival.textContent="山頂に到着 · ハーブ園へ →";
   if(liftTime>=19.3){
     leaveLift();
     location.assign(liftArrival.href);

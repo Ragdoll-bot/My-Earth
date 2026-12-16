@@ -19,10 +19,13 @@ small{text-shadow:0 1px 4px #143438;letter-spacing:.11em}button:focus-visible,a:
 @media(max-width:540px){header span{font-size:10px}button{padding:12px 11px;font-size:12px}small{font-size:10px}}
 nav{flex-wrap:wrap;justify-content:center;border-radius:22px}button{white-space:nowrap}
 @media(max-width:540px){button{padding:10px 7px;letter-spacing:0}}
+#shops{pointer-events:auto;background:#371b19ed;border:1px solid #e2c485;border-radius:24px;padding:3px}
+#shops button{padding:8px 11px;font-size:12px}
+#shops button[aria-pressed=true]{background:#ffedcb;color:#521f18}
 </style></head>
-<body><canvas aria-label="山頂から湖と花畑を見渡す展望テラス"></canvas>
+<body><canvas aria-label="山頂のハーブ園と湖の夜景"></canvas>
 <header><a href="./customize.html">← 町に戻る</a><span>HERB GARDEN　/　山頂</span></header>
-<footer><small>ドラッグで見回す　·　スクロールで散策</small>
-<nav aria-label="山頂の散策"><button aria-pressed="true">展望テラス</button><button aria-pressed="false">夜景</button><button aria-pressed="false">ハーブ園</button><button aria-pressed="false">ガラス温室</button><button aria-pressed="false">時計門</button><button aria-pressed="false">光の広場</button></nav>
+<footer><div id="shops" hidden><button>全景</button><button>雑貨店</button><button>料理店</button><button>お菓子店</button></div><small>ドラッグで見回す　·　スクロールで散策</small>
+<nav aria-label="山頂の散策"><button aria-pressed="false">展望テラス</button><button aria-pressed="true">ハーブ園</button><button aria-pressed="false">ガラス温室</button><button aria-pressed="false">時計門</button><button aria-pressed="false">光の広場</button></nav>
 </footer>
 <script type="module" src="./src/summit.js"></script></body></html>
