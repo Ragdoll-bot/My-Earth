@@ -26,6 +26,7 @@ export function createOutskirts(ground) {
   for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
     const x=i*20,z=j*20;
     if(Math.hypot((x-summitSite.x)/58,(z-summitSite.z)/62)<1)continue;
+    if(Math.hypot(x-valleySite.x,z-valleySite.z)<24)continue;
     const lineT=(z-valleySite.z)/(summitSite.z-valleySite.z);
     if(lineT>=0 && lineT<=1 && Math.abs(x-valleySite.x-lineT*(summitSite.x-valleySite.x))<17)continue;
     if(x>=-60 && x<=100 && z>=-80 && z<=80)continue;

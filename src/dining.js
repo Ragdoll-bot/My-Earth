@@ -1,0 +1,131 @@
+﻿import * as T from "three";
+import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+export function dining(room,marble){
+  const finish=(color,roughness=.46,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+  const white=finish(0xfffaf2),pink=finish(0xeecbd0,.85),gold=finish(0xdbae70,.28,.45);
+  const trim=finish(0xe8dcd1),glass=finish(0x242530,.18),steel=finish(0x9aa2a8,.25,.38);
+  const light=new T.MeshBasicMaterial({color:0xffe6b4});
+  const parts=new Map();
+  let offsetX=-1.36,offsetZ=2;
+  function put(m,g,x,y,z){
+    if(!parts.has(m))parts.set(m,[]);
+    parts.get(m).push((g.index?g.toNonIndexed():g).translate(x+offsetX,y,z+offsetZ));
+  }
+  function block(m,x,y,z,w,h,d,r=.024){
+    put(m,new RoundedBoxGeometry(w,h,d,2,r),x,y,z);
+  }
+  function round(m,x,y,z,r,h,base=r){
+    put(m,new T.CylinderGeometry(r,base,h,48),x,y,z);
+  }
+  function ring(m,x,y,z,r,b){
+    put(m,new T.TorusGeometry(r,b,6,48).rotateX(Math.PI/2),x,y,z);
+  }
+  function door(x,y,w,h,z){
+    block(white,x,y,z,w,h,.075);
+    block(trim,x,y,z-.043,w-.1,h-.1,.024);
+    block(white,x,y,z-.061,w-.155,h-.155,.03);
+    block(gold,x,y,z-.112,Math.min(.38,w*.42),.037,.075);
+  }
+  // Galley along the window to the left of the television.
+  block(white,-6.35,1.82,7.828,6.74,3.64,.12);
+  block(marble,-5.63,1.85,7.728,5.24,1.48,.065);
+  block(trim,-5.63,.63,7.23,5.24,1.22,1.02);
+  block(gold,-5.63,.1,6.717,5.21,.072,.04);
+  block(marble,-5.63,1.29,7.2,5.42,.125,1.21,.045);
+  block(gold,-5.63,1.223,6.62,5.32,.027,.044);
+  for(let i=0;i<5;i++){
+    const x=-7.73+i*1.05;
+    if(i===3){
+      block(glass,x,.686,6.66,1.01,1.02,.12);
+      block(steel,x,1.064,6.59,.98,.215,.04);
+      block(gold,x,.91,6.53,.8,.046,.09);
+      for(const dx of [-.31,.31])put(white,new T.CylinderGeometry(.066,.066,.052,16).rotateX(Math.PI/2),x+dx,1.06,6.55);
+    }else if(i===2){
+      for(let j=0;j<3;j++)door(x,.34+j*.35,1.025,.34,6.67);
+    }else door(x,.684,1.026,1.06,6.67);
+    door(x,3.06,1.026,1.07,7.039);
+  }
+  block(trim,-5.63,3.06,7.41,5.24,1.09,.68);
+  block(white,-5.63,3.66,7.36,5.37,.14,.91);
+  block(gold,-5.63,3.59,6.936,5.31,.035,.07);
+  block(light,-5.63,2.49,7.14,5.15,.044,.11);
+  block(steel,-4.58,2.436,7.22,1.31,.12,.91);
+  block(glass,-4.58,1.365,7.13,1.27,.035,.83);
+  for(const dx of [-.3,.3])for(const dz of [-.19,.19])ring(steel,-4.58+dx,1.387,7.13+dz,.151,.009);
+  block(trim,-8.99,1.82,7.18,1.405,3.64,1.31,.095);
+  for(const side of [-1,1]){
+    block(white,-8.99+side*.35,2.252,6.492,.686,2.69,.16,.068);
+    block(gold,-8.99+side*.1,2.06,6.373,.048,.9,.072);
+  }
+  block(white,-8.99,.464,6.492,1.39,.848,.16,.06);
+  block(gold,-8.99,.66,6.375,.76,.048,.071);
+  offsetX=offsetZ=0;
+  // The sink faces the dining area, with an overhang for two stools.
+  const island=-6.76;
+  block(gold,island,.105,6.29,5.44,.18,1.09);
+  block(white,island,.732,6.29,5.6,1.18,1.22,.085);
+  for(let i=-24;i<=24;i++)
+    block(trim,island+i*.108,.73,5.673,.048,1.11,.052);
+  block(gold,island,1.326,6.13,5.88,.056,1.72);
+  block(marble,island,1.434,6.13,5.98,.17,1.83,.075);
+  for(const side of [-1,1]){
+    block(marble,island+side*2.89,.755,6.13,.18,1.51,1.81,.048);
+    for(let j=0;j<2;j++)
+      block(gold,island+side*(.73+j*1.31),1.06,6.93,.54,.044,.072);
+  }
+  block(steel,-7.79,1.531,6.35,1.52,.03,.792);
+  block(glass,-7.79,1.55,6.35,1.385,.016,.68);
+  const tap=new T.CatmullRomCurve3([[1.51,5.86],[2.12,5.86],[2.23,6.09],[2.11,6.29],[1.98,6.29]].map(([y,z])=>new T.Vector3(-7.79,y,z)));
+  put(gold,new T.TubeGeometry(tap,32,.034,12),0,0,0);
+  for(const x of [-8.22,-5.3]){
+    round(gold,x,.055,4.82,.33,.09,.388);
+    round(gold,x,.49,4.82,.052,.86,.092);
+    ring(gold,x,.39,4.82,.274,.022);
+    block(gold,x,.39,4.82,.54,.035,.034);
+    round(gold,x,.924,4.82,.431,.077);
+    round(pink,x,1.039,4.82,.444,.176,.432);
+  }
+  for(const x of [-8.54,-6.76,-4.98]){
+    round(gold,x,6.08,6.14,.015,3.44);
+    round(gold,x,4.378,6.14,.095,.186);
+    put(light,new T.SphereGeometry(.246,24,16),x,4.08,6.14);
+    ring(gold,x,4.08,6.14,.246,.012);
+  }
+  // Four place settings on an oval marble top.
+  const cx=-6.76,cz=1.94;
+  for(const [m,y,h,r] of [[gold,1.134,.062,1.93],[marble,1.223,.122,1.96]])
+    put(m,new T.CylinderGeometry(r,r,h,80).scale(1,1,.505),cx,y,cz);
+  for(const dx of [-.86,.86]){
+    const x=cx+dx;
+    round(gold,x,.063,cz,.4,.09,.436);
+    round(white,x,.6,cz,.134,1,.244);
+    round(gold,x,1.05,cz,.32,.101,.14);
+    for(const side of [-1,1]){
+      const z=cz+side*1.24;
+      for(const a of [-.31,.31])for(const b of [-.29,.29])round(gold,x+a,.343,z+b,.045,.657,.027);
+      block(pink,x,.71,z,.906,.195,.84,.098);
+      block(white,x,.592,z,.9,.077,.82);
+      for(let i=-2;i<=2;i++){
+        const h=1.088-.058*i*i;
+        block(pink,x+i*.185,.68+h/2,z+side*(.376-.018*i*i),.203,h,.17,.084);
+      }
+      const pz=cz+side*.505;
+      round(white,x,1.316,pz,.273,.053,.226);
+      ring(gold,x,1.344,pz,.254,.009);
+      block(pink,x,1.36,pz,.134,.031,.32);
+      for(const a of [-.34,.34])block(gold,x+a,1.307,pz,.028,.021,.37);
+    }
+  }
+  round(white,cx,1.49,cz,.117,.4,.2);
+  ring(gold,cx,1.691,cz,.119,.014);
+  for(let i=0;i<11;i++){
+    const angle=i*2.4,r=.063*Math.sqrt(i);
+    put(i%3?pink:white,new T.SphereGeometry(.106,12,10),cx+r*Math.cos(angle),1.859-r*.61,cz+r*Math.sin(angle));
+  }
+  for(const [m,list] of parts)room.add(new T.Mesh(mergeGeometries(list),m));
+  const lamp=new T.PointLight(0xffe3bf,9,460,2);
+  lamp.position.set(-7.31,2.32,8.85);
+  room.add(lamp);
+}

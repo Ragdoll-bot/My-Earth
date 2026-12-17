@@ -1,3 +1,10 @@
+import {catTower} from "./cat-tower.js";
+import {createRagdoll} from "./ragdoll.js";
+﻿import {dining} from "./dining.js";
+import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import {windowViews} from "./window-views.js";
+import {createChandelier} from "./chandelier.js";
+import { penthouse } from "./penthouse.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createHarborPanoramaTexture } from "./harbor-panorama.js";
@@ -5,9 +12,9 @@ import { createHarborPanoramaTexture } from "./harbor-panorama.js";
 const canvas = document.querySelector("#room-canvas");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#061b48");
-scene.fog = new THREE.Fog("#061b48", 1800, 3600);
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 5000);
-camera.position.set(850, 430, -210);
+scene.fog = new THREE.Fog("#061b48", 10000, 100000);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 1, 115000);
+camera.position.set(-145, 392, 928);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -20,10 +27,10 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = 500;
-controls.maxDistance = 2050;
+controls.maxDistance = 14000;
 controls.minPolarAngle = 0.42;
 controls.maxPolarAngle = Math.PI / 2 - 0.035;
-controls.target.set(340, 235, 90);
+controls.target.set(42, 280, 25);
 const room = new THREE.Group();
 room.scale.setScalar(100);
 scene.add(room);
@@ -92,19 +99,15 @@ function drawMallInterior() {
   c.fillStyle="rgba(255,255,255,.75)";c.fillRect(1140,760,120,5);
 }
 const mallView = new URLSearchParams(window.location.search).get("view") === "mall";
-const entranceToggle = document.querySelector("#entrance-toggle");
 if (mallView) {
   drawMallInterior();
   entranceCanvas.style.display = "block";
   canvas.style.display = "none";
-  entranceToggle.textContent = "TOWN";
   document.querySelector(".room-title span").textContent = "SHOPPING MALL";
   document.querySelector(".room-title p").textContent = "GLASS ATRIUM & BOUTIQUES";
   document.querySelector(".room-tone").style.display = "none";
 }
-entranceToggle.addEventListener("click", () => {
-  window.location.href = mallView ? "./customize.html" : "./entrance.html";
-});
+
 
 function makeMarbleTexture() {
   const canvas = document.createElement("canvas");
@@ -142,7 +145,7 @@ const materials = {
   dark: new THREE.MeshStandardMaterial({ color: "#282c30", roughness: 0.38 }),
   glass: new THREE.MeshPhysicalMaterial({ color: "#dceff3", roughness: 0.08, metalness: 0.06, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
 };
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), materials.marble);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(25, 20), materials.marble);
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 room.add(floor);
@@ -152,13 +155,13 @@ function addFrame(width, height, x, z, rotationY = 0) {
   frame.position.set(x, 0, z);
   frame.rotation.y = rotationY;
   for (const y of [0.06, height - 0.06]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(width, 0.075, 0.09), materials.brass);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(width, 0.075, 0.09), materials.dark);
     bar.position.y = y;
     frame.add(bar);
   }
   const divisions = Math.floor(width / 3.4);
   for (let i = 0; i <= divisions; i++) {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.045, height, 0.07), materials.brass);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.045, height, 0.07), materials.dark);
     mullion.position.set(-width / 2 + (width * i) / divisions, height / 2, 0);
     frame.add(mullion);
   }
@@ -168,115 +171,18 @@ function addFrame(width, height, x, z, rotationY = 0) {
   frame.add(glass);
   room.add(frame);
 }
-// Thin, pale glass wraps all four walls for an uninterrupted 360-degree view.
-addFrame(20, 7.8, 0, -8);
-addFrame(20, 7.8, 0, 8, Math.PI);
-addFrame(16, 7.8, -10, 0, Math.PI / 2);
-addFrame(16, 7.8, 10, 0, -Math.PI / 2);
-const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), materials.wall);
+// The headboard wall replaces the rear glazing.
+addFrame(25, 7.8, 0, 10, Math.PI);
+addFrame(20, 7.8, -12.5, 0, Math.PI / 2);
+addFrame(20, 7.8, 12.5, 0, -Math.PI / 2);
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(25, 20), materials.wall);
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = 7.8;
 room.add(ceiling);
 
-// A carefully layered harbor panorama, painted at high resolution and placed
-// just beyond the main window: the night sky, Rokko mountains, Kobe skyline,
-// Port Tower, waterfront and their reflections all share one coherent horizon.
-function makeHarborPanorama() {
-  const art = document.createElement("canvas");
-  art.width = 2400;
-  art.height = 1200;
-  const ctx = art.getContext("2d");
-  const sky = ctx.createLinearGradient(0, 0, 0, 850);
-  sky.addColorStop(0, "#06143c"); sky.addColorStop(0.54, "#092961"); sky.addColorStop(1, "#1764a0");
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 2400, 1200);
-  // Soft cobalt glow and long, wispy clouds above the harbor.
-  const glow = ctx.createRadialGradient(760, 500, 10, 760, 500, 620);
-  glow.addColorStop(0, "rgba(46,119,255,.31)"); glow.addColorStop(1, "rgba(26,87,210,0)");
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1500, 900);
-  for (let i = 0; i < 15; i++) {
-    const y = 270 + i * 32;
-    ctx.beginPath(); ctx.moveTo(0, y + Math.sin(i) * 18);
-    ctx.bezierCurveTo(500, y - 60, 900, y + 58, 1430, y - 18);
-    ctx.bezierCurveTo(1800, y - 68, 2100, y + 20, 2400, y - 25);
-    ctx.strokeStyle = `rgba(47,112,214,${0.025 + (i % 4) * 0.009})`; ctx.lineWidth = 32 + (i % 3) * 15; ctx.stroke();
-  }
-  // The Rokko range sits low and dark behind the buildings.
-  ctx.beginPath(); ctx.moveTo(0, 755); ctx.lineTo(0, 610); ctx.lineTo(180, 560); ctx.lineTo(340, 595); ctx.lineTo(510, 520); ctx.lineTo(700, 572); ctx.lineTo(900, 500); ctx.lineTo(1080, 565); ctx.lineTo(1270, 510); ctx.lineTo(1450, 572); ctx.lineTo(1650, 495); ctx.lineTo(1820, 554); ctx.lineTo(2020, 505); ctx.lineTo(2200, 560); ctx.lineTo(2400, 515); ctx.lineTo(2400, 790); ctx.closePath();
-  const mountain = ctx.createLinearGradient(0, 500, 0, 790); mountain.addColorStop(0, "#102b51"); mountain.addColorStop(1, "#07162f"); ctx.fillStyle = mountain; ctx.fill();
-  // Sea, with a faint blue band at the distant shore.
-  const water = ctx.createLinearGradient(0, 790, 0, 1200); water.addColorStop(0, "#07518a"); water.addColorStop(.24, "#063b70"); water.addColorStop(1, "#041b43"); ctx.fillStyle = water; ctx.fillRect(0, 790, 2400, 410);
-  ctx.fillStyle = "rgba(95,204,255,.58)"; ctx.fillRect(0, 785, 2400, 5);
-
-  // Buildings are individually varied, with fine window grids and rooftop detail.
-  const buildings = [
-    [35,560,108,225],[165,510,138,275],[320,600,95,185],[430,535,150,250],
-    [600,570,124,215],[742,480,142,305],[900,555,116,230],[1030,520,158,265],
-    [1205,590,104,195],[1325,505,142,280],[1485,565,104,220],[1605,490,138,295],
-    [1770,555,118,230],[1910,520,150,265],[2088,585,108,200],[2220,540,145,245]
-  ];
-  buildings.forEach(([x, y, w, h], bi) => {
-    const palette = ["#183451", "#203a55", "#29435a", "#152f4d", "#30495b"];
-    ctx.fillStyle = palette[bi % palette.length]; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "rgba(131,190,223,.42)"; ctx.fillRect(x + 5, y + 5, w - 10, 3);
-    if (bi % 3 === 1) { ctx.fillStyle = "#263d51"; ctx.fillRect(x + w * .43, y - 20, 4, 20); }
-    const cols = Math.max(4, Math.floor(w / 15)); const rows = Math.floor(h / 17);
-    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-      const lit = ((row * 7 + col * 11 + bi * 13) % 9) < 5;
-      ctx.fillStyle = lit ? (row % 3 === 0 ? "rgba(255,214,145,.92)" : "rgba(165,222,255,.8)") : "rgba(9,25,46,.8)";
-      ctx.fillRect(x + 8 + col * ((w - 16) / cols), y + 13 + row * 16, Math.max(3, (w - 25) / cols * .55), 5);
-    }
-    ctx.fillStyle = "rgba(170,225,255,.26)"; ctx.fillRect(x + w * .12, y, 2, h);
-  });
-
-  // Kobe Port Tower: its red lattice narrows in the middle and opens at both ends.
-  const towerX = 1840, baseY = 800, topY = 505;
-  ctx.save(); ctx.shadowColor = "#ff3150"; ctx.shadowBlur = 24;
-  ctx.fillStyle = "#f32f4b"; ctx.beginPath();
-  ctx.moveTo(towerX - 43, baseY); ctx.lineTo(towerX - 13, 670); ctx.lineTo(towerX - 20, 610); ctx.lineTo(towerX - 31, topY);
-  ctx.lineTo(towerX + 31, topY); ctx.lineTo(towerX + 20, 610); ctx.lineTo(towerX + 13, 670); ctx.lineTo(towerX + 43, baseY); ctx.closePath(); ctx.fill(); ctx.restore();
-  ctx.fillStyle = "#f4d7c2"; ctx.fillRect(towerX - 33, 548, 66, 28);
-  ctx.fillStyle = "#fff0c9"; ctx.fillRect(towerX - 28, 553, 56, 4); ctx.fillRect(towerX - 28, 566, 56, 4);
-  ctx.strokeStyle = "rgba(255,227,211,.85)"; ctx.lineWidth = 3;
-  for (let i = 0; i < 5; i++) { const y = 600 + i * 34; ctx.beginPath(); ctx.moveTo(towerX - 20 + i * 2, y); ctx.lineTo(towerX + 20 - i * 2, y + 34); ctx.moveTo(towerX + 20 - i * 2, y); ctx.lineTo(towerX - 20 + i * 2, y + 34); ctx.stroke(); }
-  ctx.fillStyle = "#e52d47"; ctx.fillRect(towerX - 58, 795, 116, 13);
-  // Illuminated waterfront promenade and a low, graceful roofline.
-  ctx.fillStyle = "#142b43"; ctx.beginPath(); ctx.moveTo(1920, 795); ctx.lineTo(1980, 700); ctx.lineTo(2090, 700); ctx.lineTo(2170, 795); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#fff1cb"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(1970, 744); ctx.lineTo(2088, 744); ctx.lineTo(2144, 792); ctx.stroke();
-  ctx.fillStyle = "#244c63"; ctx.fillRect(0, 805, 2400, 22);
-  for (let i = 0; i < 68; i++) { const x = i * 37; ctx.fillStyle = i % 4 ? "#ffd994" : "#bdeeff"; ctx.fillRect(x, 806 + (i % 3) * 4, 13, 3); }
-
-  // Fine reflections break up the dark water; the tower's red reflection anchors the view.
-  for (let i = 0; i < 160; i++) {
-    const x = (i * 149) % 2400, y = 842 + ((i * 67) % 340), len = 8 + ((i * 17) % 54);
-    ctx.fillStyle = i % 5 === 0 ? "rgba(123,218,255,.32)" : "rgba(93,167,220,.17)";
-    ctx.fillRect(x, y, len, 1 + (i % 2));
-  }
-  const redReflection = ctx.createLinearGradient(0, 800, 0, 1110); redReflection.addColorStop(0, "rgba(255,47,76,.65)"); redReflection.addColorStop(1, "rgba(255,47,76,0)");
-  ctx.fillStyle = redReflection; ctx.beginPath(); ctx.moveTo(towerX - 22, 805); ctx.lineTo(towerX + 22, 805); ctx.lineTo(towerX + 76, 1110); ctx.lineTo(towerX - 73, 1110); ctx.closePath(); ctx.fill();
-
-  // Two overlapping fireworks with fine, curved trails and bright cores.
-  function firework(cx, cy, radius, seed) {
-    ctx.save(); ctx.globalCompositeOperation = "lighter";
-    const colors = ["#b8f4ff", "#e4d8ff", "#fff2d2", "#8dbdff"];
-    for (let ray = 0; ray < 185; ray++) {
-      const angle = (ray / 185) * Math.PI * 2 + seed;
-      const reach = radius * (.54 + ((ray * 37 + seed * 91) % 47) / 100);
-      const bend = ((ray % 7) - 3) * .008;
-      const ex = cx + Math.cos(angle) * reach, ey = cy + Math.sin(angle) * reach * .78 + reach * reach * bend / radius;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + Math.cos(angle) * reach * .62 - 8, cy + Math.sin(angle) * reach * .48, ex, ey);
-      ctx.strokeStyle = colors[ray % colors.length]; ctx.globalAlpha = .38 + (ray % 5) * .1; ctx.lineWidth = ray % 11 === 0 ? 2.3 : 1.15; ctx.stroke();
-      ctx.beginPath(); ctx.arc(ex, ey, ray % 9 === 0 ? 2.2 : 1.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.globalAlpha = .9; ctx.fill();
-    }
-    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * .35); core.addColorStop(0, "rgba(255,255,255,.95)"); core.addColorStop(.12, "rgba(190,227,255,.55)"); core.addColorStop(1, "rgba(70,130,255,0)");
-    ctx.globalAlpha = 1; ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, radius * .35, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  }
-  firework(690, 310, 230, 1.7); firework(880, 385, 150, 3.1); firework(505, 410, 105, .4);
-  const texture = new THREE.CanvasTexture(art); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return texture;
-}
 const harbor = new THREE.Mesh(
-  new THREE.SphereGeometry(3000, 96, 48),
-  new THREE.MeshBasicMaterial({ map: createHarborPanoramaTexture(THREE, renderer.capabilities.getMaxAnisotropy()), side: THREE.BackSide, fog: false, depthWrite: false }),
+  new THREE.SphereGeometry(96000, 96, 48),
+  new THREE.MeshBasicMaterial({ map: createHarborPanoramaTexture(THREE, renderer.capabilities.getMaxAnisotropy(), "night", false), side: THREE.BackSide, fog: false, depthWrite: false }),
 );
 harbor.renderOrder = -100;
 harbor.frustumCulled = false;
@@ -290,45 +196,9 @@ function box(width, height, depth, material, x, y, z, parent = room) {
   return mesh;
 }
 
-// Light, open kitchen with walnut fronts and a marble counter.
-box(5.1, 1.1, 1.55, materials.wood, -5.8, 0.55, -4.2);
-box(5.35, 0.16, 1.76, materials.marble, -5.8, 1.18, -4.2);
-box(1.45, 0.12, 0.9, materials.chrome, -6.6, 1.31, -4.2);
-box(0.62, 0.68, 0.07, materials.dark, -4.15, 0.64, -4.17);
-for (const x of [-7.15, -5.8, -4.45]) box(0.06, 0.56, 0.08, materials.brass, x, 0.67, -3.39);
-for (const x of [-7.2, -5.8, -4.4]) {
-  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 24), materials.fabric);
-  seat.position.set(x, 0.65, -2.85);
-  room.add(seat);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 0.58, 12), materials.brass);
-  stem.position.set(x, 0.34, -2.85);
-  room.add(stem);
-}
-
-// Central dining table, six light chairs and generous open floor space.
-box(4.7, 0.16, 1.9, materials.wood, -0.5, 1.45, 0.2);
-for (const x of [-2.2, 1.2]) for (const z of [-0.45, 0.85]) box(0.12, 1.38, 0.12, materials.brass, x, 0.72, z);
-for (const [x, z, rotation] of [[-3.35, 0.2, Math.PI / 2], [-3.35, 1.3, Math.PI / 2], [2.35, 0.2, -Math.PI / 2], [2.35, 1.3, -Math.PI / 2], [-0.5, -1.25, 0], [-0.5, 1.65, Math.PI]]) {
-  const chair = new THREE.Group();
-  box(0.72, 0.16, 0.72, materials.fabric, 0, 0.56, 0, chair);
-  box(0.72, 0.82, 0.12, materials.fabric, 0, 1.0, -0.3, chair);
-  for (const legX of [-0.25, 0.25]) for (const legZ of [-0.24, 0.24]) box(0.055, 0.53, 0.055, materials.brass, legX, 0.27, legZ, chair);
-  chair.position.set(x, 0, z);
-  chair.rotation.y = rotation;
-  room.add(chair);
-}
-
-// Oversized ivory modular sofa with deep seats, broad arms and full cushions.
-box(8.4, 0.72, 1.85, materials.fabric, 3.8, 0.48, -4.55);
-box(8.4, 1.45, 0.42, materials.fabric, 3.8, 1.3, -5.35);
-box(0.5, 1.05, 2.0, materials.fabric, -0.4, 0.66, -4.62);
-box(0.5, 1.05, 2.0, materials.fabric, 8.0, 0.66, -4.62);
-for (const x of [0.65, 2.2, 3.8, 5.4, 6.95]) {
-  box(1.48, 0.26, 1.48, materials.cushion, x, 0.89, -4.58);
-  box(1.42, 0.92, 0.22, materials.cushion, x, 1.48, -5.08);
-}
-box(1.45, 0.14, 1.0, materials.marble, 8.55, 0.72, -3.45);
-
+const {setLighting,updateTown,liftTarget} = penthouse(room,box,materials,floor);
+dining(room,materials.marble);
+const tower=catTower(room);
 // A 300-inch 16:9 cinema screen faces the sofa across the lounge.
 function makeTelevisionTexture() {
   const art = document.createElement("canvas");
@@ -355,15 +225,42 @@ function makeTelevisionTexture() {
   if (photo.complete && photo.naturalWidth) drawPhoto();
   return texture;
 }
-const televisionX = 3.8;
+const televisionX = 5.1;
 // Wall mounted on the far side of the room, facing the lounge sofa.
-const televisionZ = 7.91;
+const televisionZ = 9.91;
 const televisionTexture = makeTelevisionTexture();
-const televisionFrame = new THREE.MeshStandardMaterial({ color: "#171a20", roughness: 0.24, metalness: 0.42 });
-const television = new THREE.Mesh(new THREE.BoxGeometry(6.84, 4.0, 0.12), televisionFrame);
+const televisionFrame = new THREE.MeshStandardMaterial({ color: "#fffaf4", roughness: .35, metalness: .06, emissive: "#776d68" });
+const television = new THREE.Mesh(new RoundedBoxGeometry(7.09,4.2,.12,4,.06), televisionFrame);
 television.position.set(televisionX, 2.72, televisionZ);
 television.castShadow = true;
 room.add(television);
+const champagne=new THREE.MeshStandardMaterial({color:0xe1bf90,metalness:.32,roughness:.3,emissive:0x684934});
+const blush=new THREE.MeshStandardMaterial({color:0xf0bfc8,emissive:0x604444});
+function detail(shape,finish,x,y,z){
+  const mesh=new THREE.Mesh(shape,finish);
+  mesh.position.set(x,y,z);
+  television.add(mesh);
+  return mesh;
+}
+for(const side of [-1,1]){
+  detail(new THREE.BoxGeometry(6.72,.032,.02),champagne,0,side*1.896,-.076);
+  detail(new THREE.BoxGeometry(.032,3.82,.02),champagne,side*3.35,0,-.076);
+  detail(new RoundedBoxGeometry(6.95,.065,.066,3,.03),televisionFrame,0,side*2.014,-.072);
+  detail(new RoundedBoxGeometry(.065,4.05,.066,3,.03),televisionFrame,side*3.46,0,-.072);
+  for(const end of [-1,1]){
+    const x=side*3.45,y=end*2.01;
+    for(let i=0;i<5;i++){
+      const a=i*2*Math.PI/5;
+      detail(new THREE.SphereGeometry(.055,12,8),televisionFrame,x+.065*Math.sin(a),y+.065*Math.cos(a),-.127);
+    }
+    detail(new THREE.SphereGeometry(.045,12,8),champagne,x,y,-.16);
+  }
+  const ribbon=detail(new THREE.TorusGeometry(.155,.033,10,36),blush,side*.226,2.135,-.115);
+  ribbon.scale.x=1.48;
+  ribbon.rotation.z=side*.32;
+}
+detail(new THREE.SphereGeometry(.103,20,12),champagne,0,2.085,-.15);
+detail(new THREE.SphereGeometry(.076,20,12),televisionFrame,0,2.085,-.215);
 const televisionScreen = new THREE.Mesh(
   new THREE.PlaneGeometry(6.64, 3.74),
   new THREE.MeshBasicMaterial({ map: televisionTexture, toneMapped: false }),
@@ -375,7 +272,7 @@ const televisionMount = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.72, 0.045), 
 televisionMount.position.set(televisionX, 2.72, televisionZ + 0.075);
 room.add(televisionMount);
 
-for (const [x, z] of [[-8.1, 5.8]]) {
+for (const [x, z] of [[-11.54, -3.72]]) {
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.72, 20), materials.brass);
   pot.position.set(x, 0.36, z);
   room.add(pot);
@@ -386,51 +283,6 @@ for (const [x, z] of [[-8.1, 5.8]]) {
     leaf.scale.set(0.62, 1.45, 0.62);
     room.add(leaf);
   }
-}
-
-// Ornate ivory dressing table and matching stool in the back-right corner beside the TV.
-const dresserIvory = new THREE.MeshStandardMaterial({ color: "#f2eee5", roughness: 0.48 });
-const dresserDetail = new THREE.MeshStandardMaterial({ color: "#c1a879", roughness: 0.32, metalness: 0.58 });
-const dresserX = 8.65;
-const dresserZ = 7.55;
-box(2.45, 0.16, 0.78, dresserIvory, dresserX, 1.12, dresserZ);
-box(2.28, 0.7, 0.62, dresserIvory, dresserX, 0.68, dresserZ + 0.03);
-// Centered knee space, with two small drawer stacks on either side.
-box(0.72, 0.62, 0.64, materials.wall, dresserX, 0.57, dresserZ + 0.035);
-for (const side of [-1, 1]) {
-  const stackX = dresserX + side * 0.79;
-  for (const y of [0.48, 0.88]) {
-    box(0.68, 0.31, 0.045, dresserIvory, stackX, y, dresserZ - 0.3);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), dresserDetail);
-    knob.position.set(stackX, y, dresserZ - 0.34);
-    room.add(knob);
-  }
-  for (const legX of [stackX - 0.22, stackX + 0.22]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.72, 12), dresserIvory);
-    leg.position.set(legX, 0.37, dresserZ + 0.13);
-    leg.castShadow = true;
-    room.add(leg);
-  }
-}
-// Small raised mirror with a softly arched crown and fine gold trim.
-box(1.42, 0.07, 0.08, dresserDetail, dresserX, 2.17, dresserZ + 0.28);
-box(1.32, 0.92, 0.075, dresserDetail, dresserX, 2.62, dresserZ + 0.28);
-const mirror = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.79), new THREE.MeshPhysicalMaterial({ color: "#e6edf0", metalness: 0.72, roughness: 0.12, side: THREE.DoubleSide }));
-mirror.position.set(dresserX, 2.59, dresserZ + 0.235);
-mirror.rotation.y = Math.PI;
-room.add(mirror);
-const mirrorCrown = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 8, 24, Math.PI), dresserDetail);
-mirrorCrown.position.set(dresserX, 3.07, dresserZ + 0.28);
-room.add(mirrorCrown);
-// Matching upholstered stool in front of the dressing table.
-box(1.0, 0.18, 0.62, dresserIvory, dresserX, 0.63, dresserZ - 0.72);
-box(0.88, 0.2, 0.52, materials.cushion, dresserX, 0.82, dresserZ - 0.72);
-for (const sx of [-0.34, 0.34]) for (const sz of [-0.18, 0.18]) {
-  const stoolLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 0.58, 10), dresserIvory);
-  stoolLeg.position.set(dresserX + sx, 0.31, dresserZ - 0.72 + sz);
-  stoolLeg.rotation.z = sx * -0.18;
-  stoolLeg.castShadow = true;
-  room.add(stoolLeg);
 }
 
 // A quiet guest in an ivory bathrobe strolls through the room with a glass
@@ -488,53 +340,41 @@ guestLeftSlipper.position.set(.17, .09, .12); roomGuest.add(guestLeftSlipper);
 const guestRightLeg = guestSegment(.09, [-.16, .43, 0], [-.17, .12, .025], robe);
 const guestRightSlipper = new THREE.Mesh(new THREE.BoxGeometry(.21, .11, .34), slipper);
 guestRightSlipper.position.set(-.17, .09, .12); roomGuest.add(guestRightSlipper);
-roomGuest.position.set(-4.4, 0, 2.5);
+roomGuest.position.set(-10.9, 0, 2.5);
 roomGuest.rotation.y = 0;
 room.add(roomGuest);
 
-const chandelier = new THREE.Group();
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 12), materials.brass);
-stem.position.y = 6.9;
-chandelier.add(stem);
-for (let level = 0; level < 4; level++) {
-  const radius = 1.35 - level * 0.22;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.045, 10, 48), materials.brass);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 6.25 - level * 0.46;
-  chandelier.add(ring);
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), new THREE.MeshPhysicalMaterial({ color: "#fffefa", roughness: 0.12, transmission: 0.18, thickness: 0.4 }));
-    crystal.position.set(Math.cos(angle) * radius, ring.position.y - 0.18, Math.sin(angle) * radius);
-    chandelier.add(crystal);
-  }
-}
+const chandelier = createChandelier();
 chandelier.position.set(-0.5, 0, 0.2);
 room.add(chandelier);
 const sun = new THREE.DirectionalLight("#fff4dd", 2.6);
 sun.position.set(-5, 9, 5);
-sun.castShadow = true;
+sun.castShadow = false;
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 const hemisphere = new THREE.HemisphereLight("#f5fbff", "#817b72", 1.4);
 scene.add(hemisphere);
 const roomTone = {
   day: { background: "#eaf3f5", fog: "#eaf3f5", sun: 2.6, hemisphere: 1.4, lightOpacity: 0.48 },
-  night: { background: "#102338", fog: "#102338", sun: 0.34, hemisphere: 0.48, lightOpacity: 1 },
+  night: { background: "#102338", fog: "#102338", sun: 0.34, hemisphere: 1.18, lightOpacity: 1 },
 };
 function applyRoomTone(name) {
   const tone = roomTone[name] || roomTone.day;
+  setLighting(name === "night");
+  harbor.visible = name === "night";
   scene.background.set(tone.background);
   scene.fog.color.set(tone.fog);
   sun.intensity = tone.sun;
   hemisphere.intensity = tone.hemisphere;
-  materials.glass.opacity = name === "night" ? 0.18 : 0.12;
+  materials.glass.opacity = name === "night" ? 0.065 : 0.045;
   cityLights.forEach((light) => { light.material.opacity = tone.lightOpacity; });
   document.documentElement.dataset.roomTone = name;
   document.querySelectorAll(".room-tone-button").forEach((button) => button.classList.toggle("active", button.dataset.roomTone === name));
 }
 document.querySelectorAll(".room-tone-button").forEach((button) => button.addEventListener("click", () => applyRoomTone(button.dataset.roomTone)));
 applyRoomTone("night");
+const ragdoll=mallView?null:createRagdoll(room,tower);
+const followCat=!mallView && windowViews(camera,controls,canvas,room.getObjectByName("VanityMirror"),liftTarget,ragdoll,tower);
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -544,7 +384,10 @@ function resize() {
 window.addEventListener("resize", resize);
 window.addEventListener("resize", () => { if (mallView) drawMallInterior(); });
 resize();
+const clock=new THREE.Clock();
 function animate() {
+  ragdoll?.update(Math.min(.08,clock.getDelta()));
+  if(followCat)followCat();
   const guestStep = performance.now() * .001 * .22;
   const walkingDirection = Math.cos(guestStep);
   roomGuest.position.z = 2.5 + Math.sin(guestStep) * 1.5;
@@ -552,8 +395,15 @@ function animate() {
   guestLeftLeg.rotation.x = Math.sin(guestStep * 7) * .16;
   guestRightLeg.rotation.x = -Math.sin(guestStep * 7) * .16;
   guestRightArm.rotation.x = Math.sin(guestStep * 7 + Math.PI) * .07;
-  controls.update();
+
+  updateTown(performance.now() / 1000);
+  if (controls.enabled) controls.target.y = 280 - Math.max(0, controls.getDistance() - 1600) * .31;
+  if (controls.enabled) controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
 animate();
+
+
+
+

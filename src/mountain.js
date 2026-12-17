@@ -2,11 +2,11 @@ import * as T from "three";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {townGreen} from "./town-palette.js";
 
-export const summitSite = {x:190,z:-201};
-export const valleySite = {x:66,z:-11};
+export const valleySite = {x:128,z:-51};
+export const summitSite = {x:valleySite.x+124,z:valleySite.z-190};
 export function createMountain(){
   const group=new T.Group(),v=(...a)=>new T.Vector3(...a);
-  const peak=v(summitSite.x,54,summitSite.z),base=v(valleySite.x,0,valleySite.z);
+  const peak=v(summitSite.x,92,summitSite.z),base=v(valleySite.x,0,valleySite.z);
   const run=base.z-peak.z, rise=peak.x-base.x;
   const yaw=-Math.atan2(rise,run);
   const across=v(Math.cos(yaw),0,-Math.sin(yaw));

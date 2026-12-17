@@ -1,4 +1,4 @@
-export function createHarborPanoramaTexture(THREE, maxAnisotropy = 4, tone = "night") {
+export function createHarborPanoramaTexture(THREE, maxAnisotropy = 4, tone = "night", buildings = true) {
   const art = document.createElement("canvas");
   art.width = 4096;
   art.height = 2048;
@@ -56,6 +56,7 @@ export function createHarborPanoramaTexture(THREE, maxAnisotropy = 4, tone = "ni
   ctx.fillStyle = "rgba(106,215,255,.62)";
   ctx.fillRect(0, horizon - 3, width, 5);
 
+  if (buildings) {
   // A varied continuous city silhouette with hundreds of lit windows.
   let seed = 29;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -112,6 +113,7 @@ export function createHarborPanoramaTexture(THREE, maxAnisotropy = 4, tone = "ni
     ctx.stroke();
   }
 
+  }
   // Fireworks are spaced around the panorama so a full turn reveals more than one.
   function firework(cx, cy, radius, seedOffset) {
     ctx.save();
