@@ -197,7 +197,7 @@ function box(width, height, depth, material, x, y, z, parent = room) {
 }
 
 const {setLighting,updateTown,liftTarget} = penthouse(room,box,materials,floor);
-dining(room,materials.marble);
+const updateCottage=dining(room,materials.marble,camera,canvas);
 const tower=catTower(room);
 // A 300-inch 16:9 cinema screen faces the sofa across the lounge.
 function makeTelevisionTexture() {
@@ -399,6 +399,7 @@ function animate() {
   updateTown(performance.now() / 1000);
   if (controls.enabled) controls.target.y = 280 - Math.max(0, controls.getDistance() - 1600) * .31;
   if (controls.enabled) controls.update();
+  if(!mallView)updateCottage();
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }

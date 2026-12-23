@@ -2,7 +2,7 @@
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export function dining(room,marble){
+export function dining(room,marble,camera,canvas){
   const finish=(color,roughness=.46,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
   const white=finish(0xfffaf2),pink=finish(0xeecbd0,.85),gold=finish(0xdbae70,.28,.45);
   const trim=finish(0xe8dcd1),glass=finish(0x242530,.18),steel=finish(0x9aa2a8,.25,.38);
@@ -150,14 +150,144 @@ export function dining(room,marble){
       for(const a of [-.34,.34])block(gold,x+a,1.307,pz,.028,.021,.37);
     }
   }
-  round(white,cx,1.49,cz,.117,.4,.2);
-  ring(gold,cx,1.691,cz,.119,.014);
-  for(let i=0;i<11;i++){
-    const angle=i*2.4,r=.063*Math.sqrt(i);
-    put(i%3?pink:white,new T.SphereGeometry(.106,12,10),cx+r*Math.cos(angle),1.859-r*.61,cz+r*Math.sin(angle));
-  }
   for(const [m,list] of parts)room.add(new T.Mesh(mergeGeometries(list),m));
   const lamp=new T.PointLight(0xffe3bf,9,460,2);
   lamp.position.set(-7.31,2.32,8.85);
   room.add(lamp);
+  return cottage(room,camera,canvas,cx,cz);
+}
+
+function cottage(room,camera,canvas,x,z){
+  const cake=new T.Group();
+  cake.position.set(x,1.285,z-.14);
+  room.add(cake);
+  const color=c=>new T.MeshStandardMaterial({color:c});
+  const cream=color(0xfff4dc),cookie=color(0xd78039),berry=color(0xdc305b);
+  const cocoa=color(0x522338),mint=color(0x58cbaa),rose=color(0xff90ad);
+  const glow=new T.MeshBasicMaterial({color:0xffcd64});
+  function add(parent,geometry,material,x,y,z){
+    const obj=new T.Mesh(geometry,material);
+    obj.position.set(x,y,z);
+    parent.add(obj);
+    return obj;
+  }
+  const sphere=new T.SphereGeometry(1,16,12);
+  function bead(p,m,x,y,z,r,h=r,d=r){
+    const obj=add(p,sphere,m,x,y,z);
+    obj.scale.set(r,h,d);
+    return obj;
+  }
+  const box=(p,m,x,y,z,w,h,d)=>add(p,new RoundedBoxGeometry(w,h,d,2,.012),m,x,y,z);
+  box(cake,cream,0,.022,.12,1.04,.044,.93);
+  box(cake,cookie,0,.293,0,.86,.5,.57);
+  const gable=new T.Shape();
+  gable.moveTo(-.43,0);gable.lineTo(0,.36);gable.lineTo(.43,0);
+  add(cake,new T.ExtrudeGeometry(gable,{depth:.57,bevelEnabled:false}),cookie,0,.54,-.285);
+  for(const s of [-1,1]){
+    box(cake,berry,s*.236,.716,0,.66,.076,.73).rotation.z=-s*.697;
+    for(let i=0;i<10;i++){
+      bead(cake,cream,s*.477,.51,-.33+i*.073,.052,.068);
+      bead(cake,i%2?cream:berry,s*.414,.07+i*.048,.283,.033);
+    }
+    for(let i=0;i<7;i++){
+      bead(cake,cream,s*i*.077,.94-i*.064,.362,.048);
+      for(let j=0;j<4;j++)bead(cake,[mint,rose,glow,cream][(i+j)%4],s*i*.077,.95-i*.064,j*.17-.27,.035);
+    }
+    box(cake,cream,s*.267,.302,.29,.188,.202,.038);
+    box(cake,glow,s*.267,.302,.312,.154,.165,.016);
+    box(cake,cocoa,s*.267,.302,.326,.013,.17,.013);
+    box(cake,cocoa,s*.267,.302,.326,.16,.013,.013);
+    bead(cake,rose,s*.034,.684,.302,.052,.081,.024).rotation.z=-s*.68;
+  }
+  box(cake,cream,0,.256,.29,.31,.438,.036);
+  box(cake,cocoa,0,.244,.313,.258,.405,.018);
+  const hinge=new T.Group();
+  cake.add(hinge);
+  hinge.position.set(-.13,.045,.332);
+  box(hinge,mint,.13,.2,0,.26,.407,.025);
+  bead(hinge,glow,.222,.18,.026,.023);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    bead(hinge,i%2?cream:berry,.13+.055*Math.cos(a),.293+.055*Math.sin(a),.022,.018);
+  }
+  const elf=new T.Group();
+  cake.add(elf);
+  const skin=color(0xffcca0);
+  bead(elf,mint,0,.113,0,.069,.084,.058);
+  bead(elf,skin,0,.222,0,.092,.087,.083);
+  bead(elf,cream,0,.167,.049,.066,.052,.042);
+  const shoes=[];
+  for(const s of [-1,1]){
+    shoes.push(bead(elf,cocoa,s*.035,.024,.009,.029,.024,.043));
+    bead(elf,skin,s*.073,.12,.016,.023);
+    bead(elf,cocoa,s*.033,.232,.078,.009,.014,.008);
+    bead(elf,rose,s*.057,.211,.064,.016,.009,.01);
+  }
+  bead(elf,skin,0,.204,.089,.023,.018,.02);
+  add(elf,new T.ConeGeometry(.099,.136,32),berry,0,.335,0);
+  bead(elf,cream,0,.274,0,.104,.022,.098);
+  bead(elf,cream,0,.405,0,.025);
+  elf.visible=false;
+
+  const ray=new T.Raycaster(),mouse=new T.Vector2();
+  let start=null,down,button;
+  const origin=new T.PerspectiveCamera(),close=new T.PerspectiveCamera();
+  function play(){
+    if(start!==null)return;
+    origin.copy(camera,false);
+    start=performance.now();
+    button.textContent="戻る";
+  }
+  function stop(){
+    if(start===null)return;
+    start=null;
+    camera.position.copy(origin.position);
+    camera.quaternion.copy(origin.quaternion);
+    camera.fov=origin.fov;
+    camera.updateProjectionMatrix();
+    elf.visible=false;
+    hinge.rotation.y=0;
+    button.textContent="お菓子の家";
+  }
+  canvas.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY]});
+  canvas.addEventListener("click",e=>{
+    if(!button||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+    const rect=canvas.getBoundingClientRect();
+    mouse.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
+    ray.setFromCamera(mouse,camera);
+    if(ray.intersectObject(cake).length)play();
+  });
+  window.addEventListener("keydown",e=>{if(e.key==="Escape")stop()});
+  const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
+  return ()=>{
+    if(!button){
+      const menu=document.querySelector(".suite-views");
+      if(!menu)return;
+      button=document.createElement("button");
+      button.textContent="お菓子の家";
+      button.onclick=()=>start===null?play():stop();
+      menu.addEventListener("click",e=>{if(e.target!==button)stop()},true);
+      menu.append(button);
+    }
+    if(start===null)return;
+    const t=(performance.now()-start)/1000;
+    if(t>=8)return stop();
+    const zoom=ease(t,0,1.35)-ease(t,6.65,8);
+    const target=cake.localToWorld(new T.Vector3(0,.43,.16));
+    close.position.copy(target).addScaledVector(new T.Vector3(.14,.27,1),Math.max(183,154/camera.aspect));
+    close.lookAt(target);
+    camera.position.lerpVectors(origin.position,close.position,zoom);
+    camera.quaternion.slerpQuaternions(origin.quaternion,close.quaternion,zoom);
+    camera.fov=T.MathUtils.lerp(origin.fov,46,zoom);
+    camera.updateProjectionMatrix();
+    const walk=ease(t,2,4),enter=ease(t,4.5,5.75);
+    const step=Math.sin((walk*4+enter*2)*Math.PI);
+    elf.visible=t<5.75;
+    elf.scale.setScalar(ease(t,1.3,1.7)*(1-ease(t,5,5.75)));
+    elf.position.set(.39*(1-walk),.045+.018*Math.abs(step),.48-.24*enter);
+    elf.rotation.y=-Math.PI*(ease(t,1.85,2.4)+ease(t,3.7,4.45))/2;
+    shoes[0].position.z=.01+.033*step;
+    shoes[1].position.z=.01-.033*step;
+    hinge.rotation.y=-1.56*(ease(t,3.25,4.15)-ease(t,5.75,6.45));
+  };
 }
