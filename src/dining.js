@@ -52,6 +52,15 @@ export function dining(room,marble){
   block(gold,-5.63,3.59,6.936,5.31,.035,.07);
   block(light,-5.63,2.49,7.14,5.15,.044,.11);
   block(steel,-4.58,2.436,7.22,1.31,.12,.91);
+  block(gold,-4.58,2.414,6.75,1.34,.09,.06);
+  for(const y of [1.41,2.44])block(gold,-5.63,y,7.68,5.19,.028,.035);
+  for(let i=0;i<5;i++){
+    const x=-7.73+i*1.05;
+    for(const side of [-1,1]){
+      block(gold,x+side*.434,3.06,6.96,.018,.91,.018);
+      block(gold,x,3.06+side*.455,6.96,.88,.018,.018);
+    }
+  }
   block(glass,-4.58,1.365,7.13,1.27,.035,.83);
   for(const dx of [-.3,.3])for(const dz of [-.19,.19])ring(steel,-4.58+dx,1.387,7.13+dz,.151,.009);
   block(trim,-8.99,1.82,7.18,1.405,3.64,1.31,.095);
@@ -67,7 +76,17 @@ export function dining(room,marble){
   block(gold,island,.105,6.29,5.44,.18,1.09);
   block(white,island,.732,6.29,5.6,1.18,1.22,.085);
   for(let i=-24;i<=24;i++)
-    block(trim,island+i*.108,.73,5.673,.048,1.11,.052);
+    block(i%6===0?gold:pink,island+i*.108,.73,5.673,.048,1.11,.052);
+  block(light,island,1.286,5.61,5.56,.035,.09);
+  block(gold,island,.186,5.63,5.54,.042,.04);
+  // Porcelain pedestal bowl with a gilded lip and pink fruit.
+  round(gold,-5.32,1.55,6.11,.13,.06,.24);
+  round(white,-5.32,1.69,6.11,.47,.23,.12);
+  ring(gold,-5.32,1.805,6.11,.47,.018);
+  for(let i=0;i<7;i++){
+    const a=i*Math.PI/3,r=i===6?0:.27;
+    put(pink,new T.SphereGeometry(.144,16,12),-5.32+r*Math.cos(a),r?1.86:2,6.11+r*Math.sin(a));
+  }
   block(gold,island,1.326,6.13,5.88,.056,1.72);
   block(marble,island,1.434,6.13,5.98,.17,1.83,.075);
   for(const side of [-1,1]){
@@ -87,11 +106,24 @@ export function dining(room,marble){
     round(gold,x,.924,4.82,.431,.077);
     round(pink,x,1.039,4.82,.444,.176,.432);
   }
+  const crystal=new T.MeshStandardMaterial({color:0xfff4ee,emissive:0x926f58,flatShading:true,roughness:.12});
   for(const x of [-8.54,-6.76,-4.98]){
     round(gold,x,6.08,6.14,.015,3.44);
     round(gold,x,4.378,6.14,.095,.186);
     put(light,new T.SphereGeometry(.246,24,16),x,4.08,6.14);
     ring(gold,x,4.08,6.14,.246,.012);
+    ring(gold,x,4.2,6.14,.48,.032);
+    ring(gold,x,3.94,6.14,.35,.019);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8,c=Math.cos(a),s=Math.sin(a);
+      if(i%4===0){
+        const arm=new T.LineCurve3(new T.Vector3(x,4.43,6.14),new T.Vector3(x+.48*c,4.2,6.14+.48*s));
+        put(gold,new T.TubeGeometry(arm,1,.014,6),0,0,0);
+      }
+      for(const [r,y,h] of [[.48,4.18,i%2?.32:.44],[.35,3.93,.4]]){
+        put(crystal,new T.OctahedronGeometry(.076).scale(1,h/.152,1),x+r*c,y-h/2,6.14+r*s);
+      }
+    }
   }
   // Four place settings on an oval marble top.
   const cx=-6.76,cz=1.94;
