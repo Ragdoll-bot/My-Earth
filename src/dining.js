@@ -161,10 +161,10 @@ function cottage(room,camera,canvas,x,z){
   const cake=new T.Group();
   cake.position.set(x,1.285,z-.14);
   room.add(cake);
-  const color=c=>new T.MeshStandardMaterial({color:c});
-  const cream=color(0xfff4dc),cookie=color(0xd78039),berry=color(0xdc305b);
-  const cocoa=color(0x522338),mint=color(0x58cbaa),rose=color(0xff90ad);
-  const glow=new T.MeshBasicMaterial({color:0xffcd64});
+  const color=c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.29});
+  const cream=color(0xfff9ef),cookie=color(0xffdfc7),berry=color(0xe689a7);
+  const cocoa=color(0x59353e),blush=color(0xffbfd2),rose=color(0xf77899);
+  const gold=color(0xe5ad64),glow=new T.MeshBasicMaterial({color:0xffe3ac});
   function add(parent,geometry,material,x,y,z){
     const obj=new T.Mesh(geometry,material);
     obj.position.set(x,y,z);
@@ -178,7 +178,16 @@ function cottage(room,camera,canvas,x,z){
     return obj;
   }
   const box=(p,m,x,y,z,w,h,d)=>add(p,new RoundedBoxGeometry(w,h,d,2,.012),m,x,y,z);
-  box(cake,cream,0,.022,.12,1.04,.044,.93);
+  function blossom(parent,x,y,z,r){
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      bead(parent,cream,x+r*Math.sin(a),y+r*Math.cos(a),z,r*.82);
+    }
+    bead(parent,gold,x,y,z+r*.6,r*.72);
+  }
+  box(cake,gold,0,.014,.12,1.04,.022,.93);
+  box(cake,cream,0,.033,.12,1.04,.022,.93);
+  for(let i=-12;i<=12;i++)bead(cake,blush,i*.041,.034,.58,.022);
   box(cake,cookie,0,.293,0,.86,.5,.57);
   const gable=new T.Shape();
   gable.moveTo(-.43,0);gable.lineTo(0,.36);gable.lineTo(.43,0);
@@ -191,12 +200,16 @@ function cottage(room,camera,canvas,x,z){
     }
     for(let i=0;i<7;i++){
       bead(cake,cream,s*i*.077,.94-i*.064,.362,.048);
-      for(let j=0;j<4;j++)bead(cake,[mint,rose,glow,cream][(i+j)%4],s*i*.077,.95-i*.064,j*.17-.27,.035);
+      for(let j=0;j<4;j++)bead(cake,[blush,rose,gold,cream][(i+j)%4],s*i*.077,.95-i*.064,j*.17-.27,.035);
     }
     box(cake,cream,s*.267,.302,.29,.188,.202,.038);
     box(cake,glow,s*.267,.302,.312,.154,.165,.016);
-    box(cake,cocoa,s*.267,.302,.326,.013,.17,.013);
-    box(cake,cocoa,s*.267,.302,.326,.16,.013,.013);
+    box(cake,gold,s*.267,.302,.326,.013,.17,.013);
+    box(cake,gold,s*.267,.302,.326,.16,.013,.013);
+    box(cake,berry,s*.267,.17,.324,.19,.063,.066);
+    for(let j=-1;j<=1;j++)blossom(cake,s*.267+j*.062,.206,.356,.019);
+    for(let j=0;j<5;j++)bead(cake,cream,s*(.187+j*.04),.414,.319,.023,.034);
+    for(let j=0;j<6;j++)bead(cake,gold,s*(.055+j*.061),.795-j*.051,.302,.012);
     bead(cake,rose,s*.034,.684,.302,.052,.081,.024).rotation.z=-s*.68;
   }
   box(cake,cream,0,.256,.29,.31,.438,.036);
@@ -204,28 +217,37 @@ function cottage(room,camera,canvas,x,z){
   const hinge=new T.Group();
   cake.add(hinge);
   hinge.position.set(-.13,.045,.332);
-  box(hinge,mint,.13,.2,0,.26,.407,.025);
-  bead(hinge,glow,.222,.18,.026,.023);
+  box(hinge,blush,.13,.2,0,.26,.407,.025);
+  box(hinge,gold,.13,.111,.013,.199,.149,.01);
+  box(hinge,blush,.13,.111,.02,.185,.135,.01);
+  bead(hinge,gold,.222,.18,.031,.023);
+  blossom(hinge,.13,.236,.044,.014);
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6;
     bead(hinge,i%2?cream:berry,.13+.055*Math.cos(a),.293+.055*Math.sin(a),.022,.018);
   }
   const elf=new T.Group();
   cake.add(elf);
-  const skin=color(0xffcca0);
-  bead(elf,mint,0,.113,0,.069,.084,.058);
-  bead(elf,skin,0,.222,0,.092,.087,.083);
-  bead(elf,cream,0,.167,.049,.066,.052,.042);
+  const skin=color(0xffd6be),hair=color(0xab674e);
+  bead(elf,berry,0,.103,0,.075,.078,.063);
+  bead(elf,cream,0,.115,.04,.049,.056,.028);
+  bead(elf,hair,0,.227,-.012,.103,.096,.091);
+  bead(elf,skin,0,.222,.013,.099,.087,.087);
+  bead(elf,gold,0,.14,.07,.009);
   const shoes=[];
   for(const s of [-1,1]){
-    shoes.push(bead(elf,cocoa,s*.035,.024,.009,.029,.024,.043));
+    shoes.push(bead(elf,berry,s*.035,.024,.009,.029,.024,.043));
     bead(elf,skin,s*.073,.12,.016,.023);
-    bead(elf,cocoa,s*.033,.232,.078,.009,.014,.008);
-    bead(elf,rose,s*.057,.211,.064,.016,.009,.01);
+    bead(elf,cocoa,s*.036,.226,.094,.012,.016,.008);
+    bead(elf,cream,s*.036-.003,.232,.101,.004);
+    bead(elf,rose,s*.058,.205,.084,.016,.009,.008);
+    bead(elf,hair,s*.082,.244,.057,.021,.033,.022);
+    bead(elf,blush,s*.016,.148,.069,.019,.012,.009);
   }
-  bead(elf,skin,0,.204,.089,.023,.018,.02);
+  add(elf,new T.TorusGeometry(.012,.0026,8,20,Math.PI),cocoa,0,.202,.098).rotation.z=Math.PI;
   add(elf,new T.ConeGeometry(.099,.136,32),berry,0,.335,0);
-  bead(elf,cream,0,.274,0,.104,.022,.098);
+  bead(elf,cream,0,.284,0,.109,.022,.106);
+  blossom(elf,.065,.295,.085,.017);
   bead(elf,cream,0,.405,0,.025);
   elf.visible=false;
 
