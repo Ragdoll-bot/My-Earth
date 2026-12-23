@@ -399,9 +399,19 @@ function cottage(room,camera,canvas,x,z){
   bead(elf,skin,0,.222,.013,.099,.087,.087);
   bead(elf,gold,0,.14,.07,.009);
   const shoes=[];
+  const arm=new T.Group(),forearm=new T.Group();
+  elf.add(arm);
+  arm.position.set(.053,.141,.025);
+  arm.add(forearm);
+  forearm.position.y=-.048;
+  bead(arm,berry,0,-.024,0,.022,.036,.022);
+  bead(forearm,blush,0,-.024,0,.019,.035,.019);
+  bead(forearm,cream,0,-.047,0,.022,.009,.022);
+  bead(forearm,skin,0,-.068,0,.024,.028,.023);
+  bead(forearm,skin,.021,-.061,0,.011,.014,.011);
   for(const s of [-1,1]){
     shoes.push(bead(elf,berry,s*.035,.024,.009,.029,.024,.043));
-    bead(elf,skin,s*.073,.12,.016,.023);
+    if(s<0)bead(elf,skin,s*.073,.12,.016,.023);
     bead(elf,cocoa,s*.036,.226,.094,.012,.016,.008);
     bead(elf,cream,s*.036-.003,.232,.101,.004);
     bead(elf,rose,s*.058,.205,.084,.016,.009,.008);
@@ -475,7 +485,11 @@ function cottage(room,camera,canvas,x,z){
     elf.scale.setScalar(ease(t,1.3,1.7)*(1-.13*ease(t,4.2,4.95)));
     elf.position.set(.39*(1-walk),.045+.009*enter+.012*Math.abs(step),.48-.515*enter);
     elf.rotation.y=-Math.PI*((ease(t,1.85,2.4)+ease(t,3.7,4.45))/2+ease(t,6.35,7.15));
-    elf.rotation.z=.12*Math.sin((t-7.15)*5)*ease(t,7.15,7.5)*(1-ease(t,8.7,9.15));
+    const raised=ease(t,7.15,7.55)*(1-ease(t,8.85,9.15));
+    const wave=Math.sin(6*Math.PI*T.MathUtils.clamp((t-7.55)/1.3,0,1));
+    elf.rotation.z=.075*raised;
+    arm.rotation.z=.33+1.37*raised;
+    forearm.rotation.z=.12+raised*(.89+.44*wave);
     shoes[0].position.z=.01+.033*step;
     shoes[1].position.z=.01-.033*step;
     hinge.rotation.y=-1.56*(ease(t,3.25,4.15)-ease(t,10.95,11.6));
