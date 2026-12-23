@@ -246,7 +246,56 @@ function cottage(room,camera,canvas,x,z){
   for(let i=-12;i<=12;i++){
     for(const edge of [-.337,.58])bead(cake,sweets[(i+12)%4],i*.041,.034,edge,.022);
   }
-  box(cake,cookie,0,.293,0,.86,.5,.57);
+  for(const s of [-1,1]){
+    box(cake,cookie,s*.28,.293,.267,.3,.5,.036);
+    box(cake,cookie,s*.412,.293,0,.036,.5,.53);
+    box(cake,cream,s*.142,.249,.29,.026,.412,.036);
+  }
+  box(cake,cookie,0,.495,.267,.28,.096,.036);
+  box(cake,cookie,0,.293,-.267,.86,.5,.036);
+  box(cake,cream,0,.536,0,.82,.02,.52);
+  box(cake,cream,0,.46,.29,.31,.031,.036);
+
+  // A miniature tea room behind the working door.
+  const wallpaper=color(0xffddca),velvet=color(0xe598ab);
+  const lantern=new T.MeshBasicMaterial({color:0xffefbe});
+  box(cake,wallpaper,0,.288,-.245,.8,.49,.012);
+  for(let i=-9;i<=9;i++)box(cake,blush,i*.042,.289,-.237,.013,.48,.006);
+  box(cake,cream,0,.075,-.225,.8,.066,.023);
+  bead(cake,velvet,0,.045,0,.315,.009,.203);
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18;
+    bead(cake,cream,.31*Math.cos(a),.051,.20*Math.sin(a),.018,.008,.018);
+  }
+  for(const s of [-1,1]){
+    const u=s*.222;
+    box(cake,cream,u,.344,-.22,.195,.202,.02);
+    box(cake,lantern,u,.344,-.207,.168,.176,.012);
+    box(cake,gold,u,.344,-.195,.01,.18,.01);
+    box(cake,gold,u,.344,-.195,.17,.01,.01);
+    for(const side of [-1,1]){
+      bead(cake,velvet,u+side*.089,.348,-.187,.026,.119,.024);
+      bead(cake,gold,u+side*.089,.327,-.183,.029,.009,.027);
+    }
+  }
+  box(cake,velvet,-.235,.151,-.152,.213,.177,.06);
+  box(cake,blush,-.235,.102,-.091,.218,.076,.147);
+  for(const s of [-1,1]){
+    box(cake,velvet,-.235+s*.099,.145,-.09,.04,.074,.145);
+    bead(cake,cream,-.235+s*.019,.187,-.101,.031,.046,.02).rotation.z=-s*.65;
+  }
+  add(cake,new T.CylinderGeometry(.019,.047,.103),gold,.226,.099,-.068);
+  add(cake,new T.CylinderGeometry(.105,.105,.018,40),cream,.226,.155,-.068);
+  macaron(cake,.24,.206,-.098,berry);
+  add(cake,new T.CylinderGeometry(.029,.018,.043,24),blush,.18,.186,-.021);
+  add(cake,new T.TorusGeometry(.012,.004,8,20),gold,.207,.191,-.021);
+  bead(cake,cocoa,.18,.208,-.021,.026,.002,.026);
+  box(cake,gold,0,.49,-.139,.008,.08,.008);
+  add(cake,new T.CylinderGeometry(.026,.066,.055,32),lantern,0,.451,-.139);
+  bead(cake,lantern,0,.425,-.139,.023);
+  const warm=new T.PointLight(0xffce93,160,65,2);
+  warm.position.set(0,.395,.108);
+  cake.add(warm);
   const gable=new T.Shape();
   gable.moveTo(-.43,0);gable.lineTo(0,.36);gable.lineTo(.43,0);
   add(cake,new T.ExtrudeGeometry(gable,{depth:.57,bevelEnabled:false}),cookie,0,.54,-.285);
@@ -288,8 +337,6 @@ function cottage(room,camera,canvas,x,z){
     for(let j=0;j<6;j++)bead(cake,gold,s*(.055+j*.061),.795-j*.051,.302,.012);
     bead(cake,rose,s*.034,.684,.302,.052,.081,.024).rotation.z=-s*.68;
   }
-  box(cake,cream,0,.256,.29,.31,.438,.036);
-  box(cake,cocoa,0,.244,.313,.258,.405,.018);
   for(let j=0;j<7;j++){
     const z=j*.094-.282;
     whip(cake,0,.96,z,.051);
@@ -410,23 +457,27 @@ function cottage(room,camera,canvas,x,z){
     }
     if(start===null)return;
     const t=(performance.now()-start)/1000;
-    if(t>=8)return stop();
-    const zoom=ease(t,0,1.35)-ease(t,6.65,8);
+    if(t>=13)return stop();
+    const zoom=ease(t,0,1.35)-ease(t,11.65,13);
+    const inside=ease(t,4.65,6.85)-ease(t,9.15,10.95);
     const target=cake.localToWorld(new T.Vector3(0,.43,.16));
     close.position.copy(target).addScaledVector(new T.Vector3(.14,.27,1),Math.max(183,154/camera.aspect));
     close.lookAt(target);
+    close.position.lerp(cake.localToWorld(new T.Vector3(0,.252,.282)),inside);
+    close.quaternion.slerp(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-.025),inside);
     camera.position.lerpVectors(origin.position,close.position,zoom);
     camera.quaternion.slerpQuaternions(origin.quaternion,close.quaternion,zoom);
-    camera.fov=T.MathUtils.lerp(origin.fov,46,zoom);
+    camera.fov=T.MathUtils.lerp(origin.fov,46,zoom)+inside*(Math.max(76,Math.min(104,2*Math.atan(.54/camera.aspect)*180/Math.PI))-46);
     camera.updateProjectionMatrix();
-    const walk=ease(t,2,4),enter=ease(t,4.5,5.75);
-    const step=Math.sin((walk*4+enter*2)*Math.PI);
-    elf.visible=t<5.75;
-    elf.scale.setScalar(ease(t,1.3,1.7)*(1-ease(t,5,5.75)));
-    elf.position.set(.39*(1-walk),.045+.018*Math.abs(step),.48-.24*enter);
-    elf.rotation.y=-Math.PI*(ease(t,1.85,2.4)+ease(t,3.7,4.45))/2;
+    const walk=ease(t,2,4),enter=ease(t,4.5,6.35);
+    const step=Math.sin((walk*4+enter*6)*Math.PI);
+    elf.visible=true;
+    elf.scale.setScalar(ease(t,1.3,1.7)*(1-.13*ease(t,4.2,4.95)));
+    elf.position.set(.39*(1-walk),.045+.009*enter+.012*Math.abs(step),.48-.515*enter);
+    elf.rotation.y=-Math.PI*((ease(t,1.85,2.4)+ease(t,3.7,4.45))/2+ease(t,6.35,7.15));
+    elf.rotation.z=.12*Math.sin((t-7.15)*5)*ease(t,7.15,7.5)*(1-ease(t,8.7,9.15));
     shoes[0].position.z=.01+.033*step;
     shoes[1].position.z=.01-.033*step;
-    hinge.rotation.y=-1.56*(ease(t,3.25,4.15)-ease(t,5.75,6.45));
+    hinge.rotation.y=-1.56*(ease(t,3.25,4.15)-ease(t,10.95,11.6));
   };
 }
