@@ -157,12 +157,42 @@ export function dining(room,marble,camera,canvas){
   return cottage(room,camera,canvas,cx,cz);
 }
 
+// A repeatable crumb pattern, with darker pores recessed into the biscuit.
+function crumbTexture(){
+  const tile=document.createElement("canvas");
+  tile.width=tile.height=256;
+  const ctx=tile.getContext("2d"),pixels=ctx.createImageData(256,256);
+  let seed=712;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<pixels.data.length;i+=4){
+    const v=175+80*random();
+    pixels.data.set([v,v,v,255],i);
+  }
+  ctx.putImageData(pixels,0,0);
+  for(let i=0;i<950;i++){
+    ctx.fillStyle="rgba(77,44,19,.32)";
+    ctx.beginPath();
+    ctx.arc(random()*256,random()*256,.3+random()**3*1.9,0,Math.PI*2);
+    ctx.fill();
+  }
+  const map=new T.CanvasTexture(tile);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.repeat.set(2,2);
+  return map;
+}
+
 function cottage(room,camera,canvas,x,z){
   const cake=new T.Group();
   cake.position.set(x,1.285,z-.14);
   room.add(cake);
-  const color=c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.29});
-  const cream=color(0xfff9ef),cookie=color(0xffdfc7),berry=color(0xe689a7);
+  const color=c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.16,roughness:.36});
+  const cream=color(0xfff9ef),berry=color(0xe689a7);
+  const crumbs=crumbTexture();
+  const cookie=new T.MeshStandardMaterial({color:0xffbd78,map:crumbs,bumpMap:crumbs,bumpScale:.0018,roughness:.88});
+  const mint=color(0x96dec5),lilac=color(0xc9adee),jam=color(0xd83256);
+  const sweets=[color(0xff92ac),mint,lilac,cream];
+  berry.bumpMap=crumbs;
+  berry.bumpScale=.00045;
   const cocoa=color(0x59353e),blush=color(0xffbfd2),rose=color(0xf77899);
   const gold=color(0xe5ad64),glow=new T.MeshBasicMaterial({color:0xffe3ac});
   function add(parent,geometry,material,x,y,z){
@@ -178,6 +208,32 @@ function cottage(room,camera,canvas,x,z){
     return obj;
   }
   const box=(p,m,x,y,z,w,h,d)=>add(p,new RoundedBoxGeometry(w,h,d,2,.012),m,x,y,z);
+  // Six fluted ridges twist up to the tip of each piped cream swirl.
+  const swirl=new T.SphereGeometry(1,36,16);
+  const pos=swirl.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i),a=Math.atan2(pos.getZ(i),pos.getX(i));
+    const r=Math.sqrt(1-y*y)*(1-.48*y)*(1+.19*Math.cos(6*a-5*y));
+    pos.setXYZ(i,r*Math.cos(a)+.33*Math.max(0,y)**3,y*1.32,r*Math.sin(a));
+  }
+  swirl.computeVertexNormals();
+  function whip(p,x,y,z,r){
+    const dollop=add(p,swirl,cream,x,y,z);
+    dollop.scale.setScalar(r);
+    return dollop;
+  }
+  function macaron(p,x,y,z,m){
+    bead(p,cream,x,y,z,.054,.019,.054);
+    for(const s of [-1,1])bead(p,m,x,y+s*.022,z,.057,.021,.057);
+  }
+  function peppermint(p,x,y,z,r){
+    bead(p,cream,x,y,z,r,r,.021);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      bead(p,rose,x+Math.cos(a)*r*.56,y+Math.sin(a)*r*.56,z+.014,r*.44,r*.139,.01).rotation.z=a+.36;
+    }
+    bead(p,gold,x,y,z+.023,r*.14);
+  }
   function blossom(parent,x,y,z,r){
     for(let i=0;i<5;i++){
       const a=i*Math.PI*2/5;
@@ -187,7 +243,9 @@ function cottage(room,camera,canvas,x,z){
   }
   box(cake,gold,0,.014,.12,1.04,.022,.93);
   box(cake,cream,0,.033,.12,1.04,.022,.93);
-  for(let i=-12;i<=12;i++)bead(cake,blush,i*.041,.034,.58,.022);
+  for(let i=-12;i<=12;i++){
+    for(const edge of [-.337,.58])bead(cake,sweets[(i+12)%4],i*.041,.034,edge,.022);
+  }
   box(cake,cookie,0,.293,0,.86,.5,.57);
   const gable=new T.Shape();
   gable.moveTo(-.43,0);gable.lineTo(0,.36);gable.lineTo(.43,0);
@@ -195,25 +253,84 @@ function cottage(room,camera,canvas,x,z){
   for(const s of [-1,1]){
     box(cake,berry,s*.236,.716,0,.66,.076,.73).rotation.z=-s*.697;
     for(let i=0;i<10;i++){
-      bead(cake,cream,s*.477,.51,-.33+i*.073,.052,.068);
+      whip(cake,s*.477,.51,-.33+i*.073,.043);
       bead(cake,i%2?cream:berry,s*.414,.07+i*.048,.283,.033);
     }
     for(let i=0;i<7;i++){
-      bead(cake,cream,s*i*.077,.94-i*.064,.362,.048);
-      for(let j=0;j<4;j++)bead(cake,[blush,rose,gold,cream][(i+j)%4],s*i*.077,.95-i*.064,j*.17-.27,.035);
+      if(i||s===1)for(const edge of [-.36,.36])whip(cake,s*i*.077,.94-i*.064,edge,.044);
     }
+    for(let i=0;i<5;i++)for(let j=0;j<6;j++){
+      const x=s*(.085+i*.086),y=.926-i*.072,z=j*.104-.26;
+      bead(cake,sweets[(i+j)%4],x,y,z,.062,.026,.052).rotation.z=-s*.697;
+      bead(cake,cream,x+s*.023,y+.024,z,.011);
+    }
+    for(let i=0;i<21;i++)bead(cake,i%2?cream:blush,s*.51,.04,-.303+i*.042,.023);
+    const side=new T.Group();
+    side.rotation.y=s*Math.PI/2;
+    side.position.x=s*.43;
+    cake.add(side);
+    peppermint(side,0,.306,.012,.12);
+    for(const dir of [-1,1]){
+      for(let j=0;j<8;j++)bead(side,j%2?cream:berry,dir*.235,.09+j*.054,.012,.031);
+      blossom(side,dir*.16,.394,.02,.029);
+      blossom(side,dir*.16,.202,.02,.029);
+    }
+    for(let j=0;j<5;j++)macaron(side,j*.114-.228,.087,.041,sweets[j%4]);
     box(cake,cream,s*.267,.302,.29,.188,.202,.038);
     box(cake,glow,s*.267,.302,.312,.154,.165,.016);
     box(cake,gold,s*.267,.302,.326,.013,.17,.013);
     box(cake,gold,s*.267,.302,.326,.16,.013,.013);
     box(cake,berry,s*.267,.17,.324,.19,.063,.066);
     for(let j=-1;j<=1;j++)blossom(cake,s*.267+j*.062,.206,.356,.019);
-    for(let j=0;j<5;j++)bead(cake,cream,s*(.187+j*.04),.414,.319,.023,.034);
+    for(let j=0;j<5;j++)whip(cake,s*(.187+j*.04),.417,.319,.021);
+    for(let j=0;j<3;j++)macaron(cake,s*(.21+j*.115),.086,.357,sweets[j]);
+    for(let j=0;j<3;j++)blossom(cake,s*(.055+j*.11),.51+.034*j,.302,.029);
     for(let j=0;j<6;j++)bead(cake,gold,s*(.055+j*.061),.795-j*.051,.302,.012);
     bead(cake,rose,s*.034,.684,.302,.052,.081,.024).rotation.z=-s*.68;
   }
   box(cake,cream,0,.256,.29,.31,.438,.036);
   box(cake,cocoa,0,.244,.313,.258,.405,.018);
+  for(let j=0;j<7;j++){
+    const z=j*.094-.282;
+    whip(cake,0,.96,z,.051);
+    bead(cake,jam,0,1.016,z,.034,.037,.034);
+    bead(cake,mint,.018,1.05,z,.023,.008,.013).rotation.z=.45;
+  }
+  const back=new T.Group();
+  back.rotation.y=Math.PI;
+  back.position.z=-.285;
+  cake.add(back);
+  peppermint(back,0,.626,.017,.117);
+  for(let i=-3;i<=3;i++){
+    macaron(back,i*.122,.089,.046,sweets[(i+3)%4]);
+    blossom(back,i*.119,.452,.028,.028);
+  }
+  for(let i=-1;i<=1;i++){
+    const x=i*.268;
+    bead(back,cream,x,.284,.008,.115,.117,.025);
+    bead(back,glow,x,.284,.022,.088,.088,.021);
+    box(back,gold,x,.284,.045,.014,.178,.012);
+    box(back,gold,x,.284,.045,.178,.014,.012);
+    for(const s of [-1,1])bead(back,rose,x+s*.025,.286,.053,.036,.055,.012).rotation.z=-s*.65;
+  }
+  // Batch fixed decorations, keeping the hinged door and elf independent.
+  cake.updateMatrixWorld(true);
+  const batches=new Map(),inverse=cake.matrixWorld.clone().invert();
+  cake.traverse(o=>{
+    if(!o.isMesh)return;
+    const key=o.geometry.uuid+o.material.uuid;
+    if(!batches.has(key))batches.set(key,[]);
+    batches.get(key).push(o);
+  });
+  for(const list of batches.values()){
+    if(list.length<2)continue;
+    const batch=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
+    list.forEach((o,i)=>{
+      batch.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
+      o.removeFromParent();
+    });
+    cake.add(batch);
+  }
   const hinge=new T.Group();
   cake.add(hinge);
   hinge.position.set(-.13,.045,.332);
